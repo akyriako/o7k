@@ -200,7 +200,7 @@ func (m Model) formWidth() int {
 
 func (m Model) formHeight() int {
 	if m.pendingCommand != nil {
-		minRows := 7
+		minRows := 9
 		return max(min(minRows, m.height-minRows), 1)
 	}
 
@@ -212,7 +212,26 @@ func (m Model) formHeight() int {
 //		return
 //	}
 //
-//	m.form.WithWidth(m.formWidth())
+//	width := m.formWidth()
+//
+//	if m.pendingCommand != nil {
+//		if field, ok := m.formFields[0].(*huh.Confirm); ok {
+//			theme := formTheme(m.skin)
+//
+//			contentWidth := max(
+//				width-theme.Focused.Base.GetHorizontalFrameSize(),
+//				1,
+//			)
+//
+//			field.Title(ansi.Wrap(
+//				m.pendingCommand.message,
+//				contentWidth,
+//				"",
+//			))
+//		}
+//	}
+//
+//	m.form.WithWidth(width)
 //	m.form.WithHeight(m.formHeight())
 //}
 
@@ -228,7 +247,9 @@ func (m *Model) resizeForm() {
 			theme := formTheme(m.skin)
 
 			contentWidth := max(
-				width-theme.Focused.Base.GetHorizontalFrameSize(),
+				width-
+					theme.Focused.Base.GetHorizontalFrameSize()-
+					theme.Focused.Title.GetHorizontalFrameSize()-2,
 				1,
 			)
 
