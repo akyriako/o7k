@@ -612,7 +612,10 @@ func (m Model) renderFormModal() string {
 
 	scrollbar := m.renderFormScrollbar(lipgloss.Height(modal) - 2)
 	if scrollbar == "" {
-		return modal
+		return restoreDefaultBackground(
+			modal,
+			lipgloss.Color(m.skin.Main.Background),
+		)
 	}
 
 	lines := strings.Split(modal, "\n")
@@ -631,7 +634,10 @@ func (m Model) renderFormModal() string {
 		lines[row] = ansi.Cut(line, 0, width-1) + scrollbarLine
 	}
 
-	return strings.Join(lines, "\n")
+	return restoreDefaultBackground(
+		strings.Join(lines, "\n"),
+		lipgloss.Color(m.skin.Main.Background),
+	)
 }
 
 func (m Model) renderFormScrollbar(trackHeight int) string {

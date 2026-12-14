@@ -5,12 +5,13 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/akyriako/o7k/internal/config"
 	"github.com/akyriako/o7k/internal/resource"
 	"github.com/charmbracelet/huh"
 	"github.com/charmbracelet/lipgloss"
 )
 
-func buildForm(definition resource.Form) (
+func buildForm(definition resource.Form, skin config.Skin) (
 	*huh.Form, *huh.Group, []huh.Field, error,
 ) {
 	fields := make([]huh.Field, 0, len(definition.Fields)+1)
@@ -94,7 +95,10 @@ func buildForm(definition resource.Form) (
 		Value(&confirmed))
 
 	group := huh.NewGroup(fields...)
-	form := huh.NewForm(group).WithShowHelp(true)
+
+	form := huh.NewForm(group).
+		WithTheme(formTheme(skin)).
+		WithShowHelp(true)
 
 	return form, group, fields, nil
 }
@@ -221,7 +225,7 @@ func (m Model) formScrollMetrics() (height, totalLines, offset int) {
 
 	totalLines = lipgloss.Height(m.formGroup.Content())
 
-	gap := huh.ThemeCharm().FieldSeparator.Render()
+	gap := formTheme(m.skin).FieldSeparator.Render()
 
 	var preceding strings.Builder
 

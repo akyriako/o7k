@@ -277,7 +277,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 
-		form, group, fields, err := buildForm(msg.Form)
+		form, group, fields, err := buildForm(msg.Form, m.skin)
 		if err != nil {
 			m.setError(err)
 			return m, nil
