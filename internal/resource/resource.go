@@ -19,10 +19,11 @@ type Row struct {
 }
 
 type Command struct {
-	Key         string
-	Description string
-	Default     bool
-	StatusLabel string
+	Key            string
+	Description    string
+	Default        bool
+	StatusLabel    string
+	RowIndependent bool
 }
 
 type Resource interface {

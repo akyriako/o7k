@@ -38,6 +38,8 @@ var (
 	tableTitleStyle           lipgloss.Style
 	errorScrollbarTrackStyle  lipgloss.Style
 	errorScrollbarThumbStyle  lipgloss.Style
+	formModalStyle            lipgloss.Style
+	formTitleStyle            lipgloss.Style
 )
 
 func initStyles(skin config.Skin) {
@@ -138,6 +140,21 @@ func initStyles(skin config.Skin) {
 
 	detailScrollbarThumbStyle = lipgloss.NewStyle().
 		Foreground(lipgloss.Color(skin.Main.Foreground)).
+		Background(lipgloss.Color(skin.Main.Background)).
+		Bold(true)
+
+	//FormView
+
+	formModalStyle = lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(lipgloss.Color(skin.Main.Foreground)).
+		BorderBackground(lipgloss.Color(skin.Main.Background)).
+		Foreground(lipgloss.Color(skin.Main.Foreground)).
+		Background(lipgloss.Color(skin.Main.Background)).
+		Padding(1, 1)
+
+	formTitleStyle = lipgloss.NewStyle().
+		Foreground(lipgloss.Color(skin.TableTitle)).
 		Background(lipgloss.Color(skin.Main.Background)).
 		Bold(true)
 

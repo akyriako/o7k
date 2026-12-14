@@ -1,0 +1,241 @@
+package ui
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/akyriako/o7k/internal/resource"
+	"github.com/charmbracelet/huh"
+	"github.com/charmbracelet/lipgloss"
+)
+
+func buildForm(definition resource.Form) (
+	*huh.Form, *huh.Group, []huh.Field, error,
+) {
+	fields := make([]huh.Field, 0, len(definition.Fields)+1)
+
+	for _, field := range definition.Fields {
+		switch field.Type {
+		case resource.FormFieldInput:
+			fields = append(fields, huh.NewInput().
+				Key(field.Key).
+				Title(field.Title).
+				Description(field.Description).
+				Value(formStringValue(field.Values)))
+
+		case resource.FormFieldText:
+			fields = append(fields, huh.NewText().
+				Key(field.Key).
+				Title(field.Title).
+				Description(field.Description).
+				Value(formStringValue(field.Values)))
+
+		case resource.FormFieldList:
+			value := strings.Join(field.Values, "\n")
+
+			fields = append(fields, huh.NewText().
+				Key(field.Key).
+				Title(field.Title).
+				Description(field.Description).
+				Value(&value))
+
+		case resource.FormFieldSelect:
+			fields = append(fields, huh.NewSelect[string]().
+				Key(field.Key).
+				Title(field.Title).
+				Description(field.Description).
+				Options(formOptions(field.Options)...).
+				Value(formStringValue(field.Values)))
+
+		case resource.FormFieldMultiSelect:
+			values := append([]string(nil), field.Values...)
+
+			fields = append(fields, huh.NewMultiSelect[string]().
+				Key(field.Key).
+				Title(field.Title).
+				Description(field.Description).
+				Options(formOptions(field.Options)...).
+				Value(&values))
+
+		case resource.FormFieldConfirm:
+			value := false
+
+			if len(field.Values) > 0 {
+				value, _ = strconv.ParseBool(field.Values[0])
+			}
+
+			fields = append(fields, huh.NewConfirm().
+				Key(field.Key).
+				Title(field.Title).
+				Description(field.Description).
+				Value(&value))
+
+		default:
+			return nil, nil, nil, fmt.Errorf(
+				"unsupported form field type %q", field.Type,
+			)
+		}
+	}
+
+	if len(fields) == 0 {
+		return nil, nil, nil, fmt.Errorf(
+			"form %q has no fields", definition.ID,
+		)
+	}
+
+	confirmed := true
+
+	fields = append(fields, huh.NewConfirm().
+		Key("__submit").
+		Title("Submit form?").
+		Affirmative("Submit").
+		Negative("Cancel").
+		Value(&confirmed))
+
+	group := huh.NewGroup(fields...)
+	form := huh.NewForm(group).WithShowHelp(true)
+
+	return form, group, fields, nil
+}
+
+func collectFormValues(
+	form *huh.Form,
+	definition resource.Form,
+) resource.FormValues {
+	values := make(resource.FormValues, len(definition.Fields))
+
+	for _, field := range definition.Fields {
+		switch field.Type {
+		case resource.FormFieldInput,
+			resource.FormFieldText,
+			resource.FormFieldSelect:
+
+			value := form.GetString(field.Key)
+			if value == "" {
+				values[field.Key] = []string{}
+			} else {
+				values[field.Key] = []string{value}
+			}
+
+		case resource.FormFieldList:
+			items := make([]string, 0)
+
+			for _, line := range strings.Split(
+				form.GetString(field.Key), "\n",
+			) {
+				if line != "" {
+					items = append(items, line)
+				}
+			}
+
+			values[field.Key] = items
+
+		case resource.FormFieldMultiSelect:
+			selected, _ := form.Get(field.Key).([]string)
+			values[field.Key] = append([]string{}, selected...)
+
+		case resource.FormFieldConfirm:
+			values[field.Key] = []string{
+				strconv.FormatBool(form.GetBool(field.Key)),
+			}
+		}
+	}
+
+	return values
+}
+
+func formStringValue(values []string) *string {
+	value := ""
+
+	if len(values) > 0 {
+		value = values[0]
+	}
+
+	return &value
+}
+
+func formOptions(options []resource.FormOption) []huh.Option[string] {
+	result := make([]huh.Option[string], 0, len(options))
+
+	for _, option := range options {
+		result = append(result, huh.NewOption(
+			option.Label,
+			option.Value,
+		))
+	}
+
+	return result
+}
+
+func (m *Model) closeForm() {
+	m.formMode = false
+	m.form = nil
+	m.formGroup = nil
+	m.formFields = nil
+	m.formDefinition = resource.Form{}
+	m.formSubmitter = nil
+}
+
+func (m Model) formWidth() int {
+	return max(min(70, m.width-8), 1)
+}
+
+func (m Model) formHeight() int {
+	return max(m.height-9, 1)
+}
+
+func (m *Model) resizeForm() {
+	if m.form == nil {
+		return
+	}
+
+	m.form.WithWidth(m.formWidth())
+	m.form.WithHeight(m.formHeight())
+}
+
+func (m Model) formScrollMetrics() (height, totalLines, offset int) {
+	if m.form == nil || m.formGroup == nil {
+		return 0, 0, 0
+	}
+
+	focused := m.form.GetFocusedField()
+
+	if focused == nil || focused.Zoom() {
+		return 0, 0, 0
+	}
+
+	height = m.formHeight()
+
+	if header := m.formGroup.Header(); header != "" {
+		height -= lipgloss.Height(header)
+	}
+
+	if footer := m.formGroup.Footer(); footer != "" {
+		height -= lipgloss.Height(footer)
+	}
+
+	if height <= 0 {
+		return 0, 0, 0
+	}
+
+	totalLines = lipgloss.Height(m.formGroup.Content())
+
+	gap := huh.ThemeCharm().FieldSeparator.Render()
+
+	var preceding strings.Builder
+
+	for _, field := range m.formFields {
+		if field.GetKey() == focused.GetKey() {
+			break
+		}
+
+		preceding.WriteString(field.View())
+		preceding.WriteString(gap)
+	}
+
+	offset = strings.Count(preceding.String(), "\n")
+	offset = max(0, min(offset, totalLines-height))
+
+	return height, totalLines, offset
+}

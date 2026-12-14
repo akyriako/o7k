@@ -584,3 +584,80 @@ func (m *Model) resizeErrorViewport() {
 		),
 	)
 }
+
+func (m Model) renderFormModal() string {
+	if m.form == nil {
+		return ""
+	}
+
+	hintStyle := lipgloss.NewStyle().
+		Foreground(lipgloss.Color(m.skin.Main.Foreground)).
+		Background(lipgloss.Color(m.skin.Main.Background)).
+		Faint(true)
+
+	content := formTitleStyle.Render(m.formDefinition.Title)
+
+	if m.formDefinition.Description != "" {
+		content += "\n" +
+			hintStyle.Render(m.formDefinition.Description)
+	}
+
+	content += "\n\n"
+	const viewportStartRow = 1
+	content += m.form.View()
+
+	modal := formModalStyle.
+		Width(m.formWidth()).
+		Render(content)
+
+	scrollbar := m.renderFormScrollbar(lipgloss.Height(modal) - 2)
+	if scrollbar == "" {
+		return modal
+	}
+
+	lines := strings.Split(modal, "\n")
+	scrollbarLines := strings.Split(scrollbar, "\n")
+
+	for i, scrollbarLine := range scrollbarLines {
+		row := viewportStartRow + i
+
+		if row >= len(lines)-1 {
+			break
+		}
+
+		line := lines[row]
+		width := ansi.StringWidth(line)
+
+		lines[row] = ansi.Cut(line, 0, width-1) + scrollbarLine
+	}
+
+	return strings.Join(lines, "\n")
+}
+
+func (m Model) renderFormScrollbar(trackHeight int) string {
+	height, totalLines, offset := m.formScrollMetrics()
+
+	if trackHeight <= 0 || height <= 0 || totalLines <= height {
+		return ""
+	}
+
+	maxOffset := totalLines - height
+
+	thumbHeight := max(trackHeight*height/totalLines, 1)
+	thumbHeight = min(thumbHeight, trackHeight)
+
+	thumbTravel := trackHeight - thumbHeight
+	thumbStart := offset * thumbTravel / maxOffset
+
+	lines := make([]string, trackHeight)
+
+	for i := range lines {
+		if i >= thumbStart && i < thumbStart+thumbHeight {
+			lines[i] = detailScrollbarThumbStyle.Render("█")
+		} else {
+			lines[i] = detailScrollbarTrackStyle.Render("│")
+		}
+	}
+
+	return strings.Join(lines, "\n")
+}

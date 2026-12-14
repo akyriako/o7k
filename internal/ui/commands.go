@@ -100,15 +100,25 @@ func (m *Model) executeResourceCommand(key string) tea.Cmd {
 		return nil
 	}
 
-	cursor := m.table.Cursor()
-	if cursor < 0 || cursor >= len(m.resourceRows) {
-		return nil
-	}
+	//cursor := m.table.Cursor()
+	//if cursor < 0 || cursor >= len(m.resourceRows) {
+	//	return nil
+	//}
 
 	for _, command := range m.resource.Commands() {
 		if command.Key == key {
+			var row resource.Row
+
+			if !command.RowIndependent {
+				cursor := m.table.Cursor()
+				if cursor < 0 || cursor >= len(m.resourceRows) {
+					return nil
+				}
+
+				row = m.resourceRows[cursor]
+			}
+
 			m.detailLabel = command.Description
-			row := m.resourceRows[cursor]
 
 			m.showLoading = true
 			m.loadingLabel = command.StatusLabel
@@ -330,6 +340,7 @@ func (m *Model) autoRefreshResource() tea.Cmd {
 	if m.resource == nil ||
 		m.loading ||
 		m.autoRefreshPaused ||
+		m.formMode ||
 		m.detailMode {
 		return nil
 	}
