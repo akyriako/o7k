@@ -48,10 +48,13 @@ type Row struct {
 }
 
 type Command struct {
-	Key         string
-	Description string
-	Default     bool
-	StatusLabel string
+	Key                  string
+	Description          string
+	Default              bool
+	StatusLabel          string
+	RowIndependent       bool
+	RequiresConfirmation bool
+	ConfirmationMessage  string
 }
 
 type Resource interface {
@@ -69,6 +72,7 @@ type Result struct {
 	Details           *Details
 	Navigate          *Navigate
 	Terminal          *Terminal
+	Form              *Form
 	RefreshOnComplete bool
 }
 
@@ -103,6 +107,7 @@ type Terminal struct {
 
 func (r Result) isValid() error {
 	actions := 0
+
 	if r.Details != nil {
 		actions++
 	}
@@ -112,6 +117,10 @@ func (r Result) isValid() error {
 	}
 
 	if r.Terminal != nil {
+		actions++
+	}
+
+	if r.Form != nil {
 		actions++
 	}
 

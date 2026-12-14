@@ -47,6 +47,8 @@ type grpcResource struct {
 	resource *pb.Resource
 }
 
+var _ FormSubmitter = (*grpcResource)(nil)
+
 func (r *grpcResource) Service() string {
 	return r.resource.Service
 }
@@ -83,10 +85,13 @@ func (r *grpcResource) Commands() []Command {
 
 	for _, command := range r.resource.Commands {
 		commands = append(commands, Command{
-			Key:         command.Key,
-			Description: command.Description,
-			Default:     command.Default,
-			StatusLabel: command.StatusLabel,
+			Key:                  command.Key,
+			Description:          command.Description,
+			Default:              command.Default,
+			StatusLabel:          command.StatusLabel,
+			RowIndependent:       command.RowIndependent,
+			RequiresConfirmation: command.RequiresConfirmation,
+			ConfirmationMessage:  command.ConfirmationMessage,
 		})
 	}
 
@@ -118,10 +123,13 @@ func (r *grpcResource) Execute(ctx context.Context, command Command, row Row) (R
 	response, err := r.client.Execute(ctx, &pb.ExecuteRequest{
 		Resource: r.Kind(),
 		Command: &pb.Command{
-			Key:         command.Key,
-			Description: command.Description,
-			Default:     command.Default,
-			StatusLabel: command.StatusLabel,
+			Key:                  command.Key,
+			Description:          command.Description,
+			Default:              command.Default,
+			StatusLabel:          command.StatusLabel,
+			RowIndependent:       command.RowIndependent,
+			RequiresConfirmation: command.RequiresConfirmation,
+			ConfirmationMessage:  command.ConfirmationMessage,
 		},
 		Row: &pb.Row{
 			Id:     row.ID,
@@ -133,37 +141,27 @@ func (r *grpcResource) Execute(ctx context.Context, command Command, row Row) (R
 		return Result{}, err
 	}
 
-	if response.Result == nil {
-		return Result{}, nil
-	}
+	return decodeResult(response.Result)
+}
 
-	result := Result{
-		RefreshOnComplete: response.Result.RefreshOnComplete,
-	}
+func (r *grpcResource) Submit(ctx context.Context, formID string, values FormValues) (Result, error) {
+	pbValues := make(map[string]*pb.FormValue, len(values))
 
-	if response.Result.Details != nil {
-		result.Details = &Details{
-			ID:      response.Result.Details.Id,
-			Content: response.Result.Details.Content,
+	for key, value := range values {
+		pbValues[key] = &pb.FormValue{
+			Values: value,
 		}
 	}
 
-	if response.Result.Navigate != nil {
-		result.Navigate = &Navigate{
-			Resource: response.Result.Navigate.Resource,
-			ID:       response.Result.Navigate.Id,
-			Field:    response.Result.Navigate.Field,
-			Value:    response.Result.Navigate.Value,
-			Scope:    response.Result.Navigate.Scope,
-		}
+	response, err := r.client.Submit(ctx, &pb.SubmitRequest{
+		Resource: r.Kind(),
+		FormId:   formID,
+		Values:   pbValues,
+		Scope:    Scope(ctx),
+	})
+	if err != nil {
+		return Result{}, err
 	}
 
-	if response.Result.Terminal != nil {
-		result.Terminal = &Terminal{
-			Command: response.Result.Terminal.Command,
-			Args:    response.Result.Terminal.Args,
-		}
-	}
-
-	return result, nil
+	return decodeResult(response.Result)
 }

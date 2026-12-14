@@ -61,10 +61,13 @@ func (s *grpcServer) GetResources(context.Context, *pb.Empty) (*pb.Resources, er
 
 		for _, command := range commands {
 			pbCommands = append(pbCommands, &pb.Command{
-				Key:         command.Key,
-				Description: command.Description,
-				Default:     command.Default,
-				StatusLabel: command.StatusLabel,
+				Key:                  command.Key,
+				Description:          command.Description,
+				Default:              command.Default,
+				StatusLabel:          command.StatusLabel,
+				RowIndependent:       command.RowIndependent,
+				RequiresConfirmation: command.RequiresConfirmation,
+				ConfirmationMessage:  command.ConfirmationMessage,
 			})
 		}
 
@@ -79,6 +82,16 @@ func (s *grpcServer) GetResources(context.Context, *pb.Empty) (*pb.Resources, er
 	}
 
 	return &pb.Resources{Resources: result}, nil
+}
+
+func (s *grpcServer) resource(kind string) (Resource, error) {
+	for _, resource := range s.impl.Resources() {
+		if resource.Kind() == kind {
+			return resource, nil
+		}
+	}
+
+	return nil, fmt.Errorf("resource %q not found", kind)
 }
 
 func (s *grpcServer) List(ctx context.Context, request *pb.ListRequest) (*pb.ListResponse, error) {
@@ -123,10 +136,13 @@ func (s *grpcServer) Execute(ctx context.Context, request *pb.ExecuteRequest) (*
 	ctx = WithScope(ctx, request.Scope)
 
 	result, err := resource.Execute(ctx, Command{
-		Key:         request.Command.Key,
-		Description: request.Command.Description,
-		Default:     request.Command.Default,
-		StatusLabel: request.Command.StatusLabel,
+		Key:                  request.Command.Key,
+		Description:          request.Command.Description,
+		Default:              request.Command.Default,
+		StatusLabel:          request.Command.StatusLabel,
+		RowIndependent:       request.Command.RowIndependent,
+		RequiresConfirmation: request.Command.RequiresConfirmation,
+		ConfirmationMessage:  request.Command.ConfirmationMessage,
 	}, Row{
 		ID:     request.Row.Id,
 		Fields: request.Row.Fields,
@@ -135,47 +151,49 @@ func (s *grpcServer) Execute(ctx context.Context, request *pb.ExecuteRequest) (*
 		return nil, err
 	}
 
-	if err := result.isValid(); err != nil {
-		return nil, fmt.Errorf("invalid result: %w", err)
-	}
-
-	response := &pb.Result{
-		RefreshOnComplete: result.RefreshOnComplete,
-	}
-
-	if result.Details != nil {
-		response.Details = &pb.Details{
-			Id:      result.Details.ID,
-			Content: result.Details.Content,
-		}
-	}
-
-	if result.Navigate != nil {
-		response.Navigate = &pb.Navigate{
-			Resource: result.Navigate.Resource,
-			Id:       result.Navigate.ID,
-			Field:    result.Navigate.Field,
-			Value:    result.Navigate.Value,
-			Scope:    result.Navigate.Scope,
-		}
-	}
-
-	if result.Terminal != nil {
-		response.Terminal = &pb.Terminal{
-			Command: result.Terminal.Command,
-			Args:    result.Terminal.Args,
-		}
+	response, err := encodeResult(result)
+	if err != nil {
+		return nil, err
 	}
 
 	return &pb.ExecuteResponse{Result: response}, nil
 }
 
-func (s *grpcServer) resource(kind string) (Resource, error) {
-	for _, resource := range s.impl.Resources() {
-		if resource.Kind() == kind {
-			return resource, nil
-		}
+func (s *grpcServer) Submit(ctx context.Context, request *pb.SubmitRequest) (*pb.SubmitResponse, error) {
+	if request.FormId == "" {
+		return nil, fmt.Errorf("form ID is required")
 	}
 
-	return nil, fmt.Errorf("resource %q not found", kind)
+	resource, err := s.resource(request.Resource)
+	if err != nil {
+		return nil, err
+	}
+
+	submitter, ok := resource.(FormSubmitter)
+	if !ok {
+		return nil, fmt.Errorf(
+			"resource %q does not support form submission",
+			request.Resource,
+		)
+	}
+
+	ctx = WithScope(ctx, request.Scope)
+
+	values := make(FormValues, len(request.Values))
+
+	for key, value := range request.Values {
+		values[key] = value.GetValues()
+	}
+
+	result, err := submitter.Submit(ctx, request.FormId, values)
+	if err != nil {
+		return nil, err
+	}
+
+	response, err := encodeResult(result)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.SubmitResponse{Result: response}, nil
 }
