@@ -82,8 +82,9 @@ type Model struct {
 	detailContentWrap   bool
 	detailLabel         string
 
-	commandMode bool
-	command     textinput.Model
+	commandMode    bool
+	command        textinput.Model
+	pendingCommand *pendingCommand
 
 	formMode       bool
 	form           *huh.Form
@@ -363,6 +364,16 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if !m.form.GetBool("__submit") {
 				m.closeForm()
 				return m, nil
+			}
+
+			if m.pendingCommand != nil {
+				pending := m.pendingCommand
+				m.closeForm()
+
+				return m, m.runResourceCommand(
+					pending.command,
+					pending.row,
+				)
 			}
 
 			result := resource.FormResultMsg{

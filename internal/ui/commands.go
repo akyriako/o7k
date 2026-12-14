@@ -36,6 +36,11 @@ type clipboardResultMsg struct {
 	//err error
 }
 
+type pendingCommand struct {
+	command resource.Command
+	row     resource.Row
+}
+
 type resourceScope map[string]string
 
 type navigationEntry struct {
@@ -100,60 +105,72 @@ func (m *Model) executeResourceCommand(key string) tea.Cmd {
 		return nil
 	}
 
-	//cursor := m.table.Cursor()
-	//if cursor < 0 || cursor >= len(m.resourceRows) {
-	//	return nil
-	//}
-
 	for _, command := range m.resource.Commands() {
-		if command.Key == key {
-			var row resource.Row
-
-			if !command.RowIndependent {
-				cursor := m.table.Cursor()
-				if cursor < 0 || cursor >= len(m.resourceRows) {
-					return nil
-				}
-
-				row = m.resourceRows[cursor]
-			}
-
-			m.detailLabel = command.Description
-
-			m.showLoading = true
-			m.loadingLabel = command.StatusLabel
-			if m.loadingLabel == "" {
-				m.loadingLabel = "Loading"
-			}
-
-			if m.resource.Kind() == "contexts" && key == "a" {
-				m.activatingContext = true
-				m.showLoading = true
-
-				m.loadingLabel = "Connecting"
-				if m.width > compactWidth {
-					m.loadingLabel += " to " + row.ID
-				}
-			}
-
-			loadID := m.loadID
-			cmd := m.resource.Execute(command, row)
-
-			return tea.Batch(
-				m.spinner.Tick,
-				tea.Sequence(
-					cmd,
-					func() tea.Msg {
-						return resource.CommandCompletedMsg{
-							LoadID: loadID,
-						}
-					},
-				),
-			)
+		if command.Key != key {
+			continue
 		}
+
+		var row resource.Row
+
+		if !command.RowIndependent {
+			cursor := m.table.Cursor()
+			if cursor < 0 || cursor >= len(m.resourceRows) {
+				return nil
+			}
+
+			row = m.resourceRows[cursor]
+		}
+
+		if command.RequiresConfirmation {
+			if m.loading || m.showLoading {
+				return nil
+			}
+
+			return m.confirmCommand(command, row)
+		}
+
+		return m.runResourceCommand(command, row)
 	}
 
 	return nil
+}
+
+func (m *Model) runResourceCommand(
+	command resource.Command,
+	row resource.Row,
+) tea.Cmd {
+	m.detailLabel = command.Description
+
+	m.showLoading = true
+	m.loadingLabel = command.StatusLabel
+	if m.loadingLabel == "" {
+		m.loadingLabel = "Loading"
+	}
+
+	if m.resource.Kind() == "contexts" && command.Key == "a" {
+		m.activatingContext = true
+		m.showLoading = true
+
+		m.loadingLabel = "Connecting"
+		if m.width > compactWidth {
+			m.loadingLabel += " to " + row.ID
+		}
+	}
+
+	loadID := m.loadID
+	cmd := m.resource.Execute(command, row)
+
+	return tea.Batch(
+		m.spinner.Tick,
+		tea.Sequence(
+			cmd,
+			func() tea.Msg {
+				return resource.CommandCompletedMsg{
+					LoadID: loadID,
+				}
+			},
+		),
+	)
 }
 
 func (m *Model) switchResource(name string, scope resourceScope) tea.Cmd {

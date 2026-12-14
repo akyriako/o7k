@@ -7,6 +7,7 @@ import (
 
 	"github.com/akyriako/o7k/internal/config"
 	"github.com/akyriako/o7k/internal/resource"
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/huh"
 	"github.com/charmbracelet/lipgloss"
 )
@@ -179,13 +180,23 @@ func (m *Model) closeForm() {
 	m.formFields = nil
 	m.formDefinition = resource.Form{}
 	m.formSubmitter = nil
+	m.pendingCommand = nil
 }
 
 func (m Model) formWidth() int {
+	if m.pendingCommand != nil {
+		return max(min(50, m.width-8), 1)
+	}
+
 	return max(min(70, m.width-8), 1)
 }
 
 func (m Model) formHeight() int {
+	if m.pendingCommand != nil {
+		minRows := 7
+		return max(min(minRows, m.height-minRows), 1)
+	}
+
 	return max(m.height-9, 1)
 }
 
@@ -242,4 +253,60 @@ func (m Model) formScrollMetrics() (height, totalLines, offset int) {
 	offset = max(0, min(offset, totalLines-height))
 
 	return height, totalLines, offset
+}
+
+func (m *Model) confirmCommand(
+	command resource.Command,
+	row resource.Row,
+) tea.Cmd {
+	message := command.ConfirmationMessage
+	if message == "" {
+		message = fmt.Sprintf(
+			"Are you sure you want to proceed with %s?",
+			command.Description,
+		)
+	}
+
+	if !command.RowIndependent {
+		if name := row.Fields["name"]; name != "" {
+			message += "\n\nName: " + name
+		}
+
+		message += "\nID: " + row.ID
+	}
+
+	confirmed := false
+
+	fields := []huh.Field{
+		huh.NewConfirm().
+			Key("__submit").
+			Title(message).
+			Affirmative("Confirm").
+			Negative("Cancel").
+			Value(&confirmed),
+	}
+
+	group := huh.NewGroup(fields...)
+
+	form := huh.NewForm(group).
+		WithTheme(formTheme(m.skin)).
+		WithShowHelp(true)
+
+	m.form = form
+	m.formGroup = group
+	m.formFields = fields
+	m.formDefinition = resource.Form{
+		Title: "Confirm " + command.Description,
+	}
+	m.formSubmitter = nil
+	m.formMode = true
+
+	m.pendingCommand = &pendingCommand{
+		command: command,
+		row:     row,
+	}
+
+	m.resizeForm()
+
+	return m.form.Init()
 }
