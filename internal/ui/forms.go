@@ -10,6 +10,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/huh"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 )
 
 func buildForm(definition resource.Form, skin config.Skin) (
@@ -72,6 +73,9 @@ func buildForm(definition resource.Form, skin config.Skin) (
 				Title(field.Title).
 				Description(field.Description).
 				Value(&value))
+
+		case resource.FormFieldHidden:
+			continue
 
 		default:
 			return nil, nil, nil, fmt.Errorf(
@@ -144,6 +148,9 @@ func collectFormValues(
 			values[field.Key] = []string{
 				strconv.FormatBool(form.GetBool(field.Key)),
 			}
+
+		case resource.FormFieldHidden:
+			values[field.Key] = append([]string{}, field.Values...)
 		}
 	}
 
@@ -200,12 +207,40 @@ func (m Model) formHeight() int {
 	return max(m.height-9, 1)
 }
 
+//func (m *Model) resizeForm() {
+//	if m.form == nil {
+//		return
+//	}
+//
+//	m.form.WithWidth(m.formWidth())
+//	m.form.WithHeight(m.formHeight())
+//}
+
 func (m *Model) resizeForm() {
 	if m.form == nil {
 		return
 	}
 
-	m.form.WithWidth(m.formWidth())
+	width := m.formWidth()
+
+	if m.pendingCommand != nil {
+		if field, ok := m.formFields[0].(*huh.Confirm); ok {
+			theme := formTheme(m.skin)
+
+			contentWidth := max(
+				width-theme.Focused.Base.GetHorizontalFrameSize(),
+				1,
+			)
+
+			field.Title(ansi.Wrap(
+				m.pendingCommand.message,
+				contentWidth,
+				"",
+			))
+		}
+	}
+
+	m.form.WithWidth(width)
 	m.form.WithHeight(m.formHeight())
 }
 
@@ -304,6 +339,7 @@ func (m *Model) confirmCommand(
 	m.pendingCommand = &pendingCommand{
 		command: command,
 		row:     row,
+		message: message,
 	}
 
 	m.resizeForm()

@@ -39,6 +39,7 @@ type clipboardResultMsg struct {
 type pendingCommand struct {
 	command resource.Command
 	row     resource.Row
+	message string
 }
 
 type resourceScope map[string]string
@@ -119,6 +120,14 @@ func (m *Model) executeResourceCommand(key string) tea.Cmd {
 			}
 
 			row = m.resourceRows[cursor]
+		}
+
+		if command.RowIndependent && m.filter != nil {
+			if m.filter.value != "" {
+				row.Fields = map[string]string{
+					m.filter.field: m.filter.value,
+				}
+			}
 		}
 
 		if command.RequiresConfirmation {

@@ -11,6 +11,7 @@ const (
 	FormFieldMultiSelect FormFieldType = "multiselect"
 	FormFieldConfirm     FormFieldType = "confirm"
 	FormFieldList        FormFieldType = "list"
+	FormFieldHidden      FormFieldType = "hidden"
 )
 
 type FormValues map[string][]string

@@ -52,6 +52,8 @@ func (r *Resource) Commands() []resource.Command {
 	return []resource.Command{
 		{Key: "s", Description: "Show", Default: true},
 		{Key: "shift-z", Description: "Zone"},
+		{Key: "ctrl+n", Description: "Create", RowIndependent: true},
+		{Key: "ctrl+d", Description: "Delete", StatusLabel: "Deleting", RequiresConfirmation: true, ConfirmationMessage: "Are you sure you want to delete this recordset?"},
 	}
 }
 
@@ -103,7 +105,38 @@ func (r *Resource) Execute(command resource.Command, row resource.Row) tea.Cmd {
 		return r.show(row.Fields["zone_id"], row.ID)
 	case "shift-z":
 		return r.zone(row)
+	case "ctrl+n":
+		return r.create(row)
+	case "ctrl+d":
+		return r.delete(row)
+
 	}
 
 	return nil
+}
+
+func (r *Resource) delete(row resource.Row) tea.Cmd {
+	return func() tea.Msg {
+		client, err := r.context.DNSV2()
+		if err != nil {
+			return resource.ErrorMsg{Err: err}
+		}
+
+		err = dnsrecordsets.Delete(
+			context.Background(),
+			client,
+			row.Fields["zone_id"],
+			row.ID,
+		).ExtractErr()
+
+		if err != nil {
+			return resource.ErrorMsg{
+				Err: fmt.Errorf("deleting DNS recordset %q: %w", row.ID, err),
+			}
+		}
+
+		return resource.CommandCompletedMsg{
+			RefreshOnCompletion: true,
+		}
+	}
 }

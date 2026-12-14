@@ -203,7 +203,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case "esc", "enter":
 				m.setError(nil)
 
-				if len(m.navigation) > 0 {
+				if !m.loaded && len(m.navigation) > 0 {
 					m.autoRefreshPaused = false
 					return m, tea.Batch(m.navigateBack(), m.scheduleAutoRefresh())
 				}
