@@ -590,21 +590,9 @@ func (m Model) renderFormModal() string {
 		return ""
 	}
 
-	hintStyle := lipgloss.NewStyle().
-		Foreground(lipgloss.Color(m.skin.Main.Foreground)).
-		Background(lipgloss.Color(m.skin.Main.Background)).
-		Faint(true)
-
-	content := formTitleStyle.Render(m.formDefinition.Title)
-
-	if m.formDefinition.Description != "" {
-		content += "\n" +
-			hintStyle.Render(m.formDefinition.Description)
-	}
-
-	content += "\n\n"
 	const viewportStartRow = 1
-	content += m.form.View()
+
+	content := m.renderFormHeading() + "\n\n" + m.form.View()
 
 	modal := formModalStyle.
 		Width(m.formWidth()).
@@ -666,4 +654,20 @@ func (m Model) renderFormScrollbar(trackHeight int) string {
 	}
 
 	return strings.Join(lines, "\n")
+}
+
+func (m Model) renderFormHeading() string {
+	hintStyle := lipgloss.NewStyle().
+		Foreground(lipgloss.Color(m.skin.Main.Foreground)).
+		Background(lipgloss.Color(m.skin.Main.Background)).
+		Faint(true)
+
+	content := formTitleStyle.Render(m.formDefinition.Title)
+
+	if m.formDefinition.Description != "" {
+		content += "\n" +
+			hintStyle.Render(m.formDefinition.Description)
+	}
+
+	return content
 }

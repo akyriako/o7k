@@ -132,14 +132,82 @@ func (r *Resource) create(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) Submit(
-	formID string,
-	values resource.FormValues,
-) tea.Cmd {
+func (r *Resource) edit(row resource.Row) tea.Cmd {
+	return func() tea.Msg {
+		client, err := r.context.DNSV2()
+		if err != nil {
+			return resource.ErrorMsg{Err: err}
+		}
+
+		zoneID := row.Fields["zone_id"]
+
+		recordset, err := dnsrecordsets.Get(
+			context.Background(),
+			client,
+			zoneID,
+			row.ID,
+		).Extract()
+
+		if err != nil {
+			return resource.ErrorMsg{
+				Err: fmt.Errorf("getting DNS recordset %q: %w", row.ID, err),
+			}
+		}
+
+		ttl := ""
+		if recordset.TTL > 0 {
+			ttl = strconv.Itoa(recordset.TTL)
+		}
+
+		return resource.FormMsg{
+			Form: resource.Form{
+				ID:          "edit",
+				Title:       "Edit DNS Recordset",
+				Description: recordset.Name + " (" + recordset.Type + ")",
+				Fields: []resource.FormField{
+					{
+						Key:    "zone_id",
+						Type:   resource.FormFieldHidden,
+						Values: []string{zoneID},
+					},
+					{
+						Key:    "recordset_id",
+						Type:   resource.FormFieldHidden,
+						Values: []string{recordset.ID},
+					},
+					{
+						Key:         "ttl",
+						Title:       "TTL",
+						Description: "Leave empty to keep current TTL",
+						Type:        resource.FormFieldInput,
+						Values:      []string{ttl},
+					},
+					{
+						Key:    "description",
+						Title:  "Description",
+						Type:   resource.FormFieldInput,
+						Values: []string{recordset.Description},
+					},
+					{
+						Key:         "records",
+						Title:       "Records",
+						Description: "One record per line",
+						Type:        resource.FormFieldList,
+						Values:      recordset.Records,
+					},
+				},
+			},
+		}
+	}
+}
+
+func (r *Resource) Submit(formID string, values resource.FormValues) tea.Cmd {
 	return func() tea.Msg {
 		switch formID {
 		case "create":
 			return r.submitCreate(values)
+		case "edit":
+			return r.submitEdit(values)
 		default:
 			return resource.ErrorMsg{
 				Err: fmt.Errorf("unsupported form %q", formID),
@@ -148,9 +216,7 @@ func (r *Resource) Submit(
 	}
 }
 
-func (r *Resource) submitCreate(
-	values resource.FormValues,
-) tea.Msg {
+func (r *Resource) submitCreate(values resource.FormValues) tea.Msg {
 	zoneID := values.GetString("zone_id")
 
 	opts := dnsrecordsets.CreateOpts{
@@ -170,10 +236,6 @@ func (r *Resource) submitCreate(
 			Err: fmt.Errorf("recordset name must not be empty"),
 		}
 	}
-	//
-	//if !strings.HasSuffix(opts.Name, ".") {
-	//	opts.Name += "."
-	//}
 
 	for _, record := range values["records"] {
 		if record = strings.TrimSpace(record); record != "" {
@@ -234,6 +296,69 @@ func (r *Resource) submitCreate(
 	if err != nil {
 		return resource.ErrorMsg{
 			Err: fmt.Errorf("creating DNS recordset %q: %w", opts.Name, err),
+		}
+	}
+
+	return resource.CommandCompletedMsg{
+		RefreshOnCompletion: true,
+	}
+}
+
+func (r *Resource) submitEdit(values resource.FormValues) tea.Msg {
+	zoneID := values.GetString("zone_id")
+	recordsetID := values.GetString("recordset_id")
+
+	if zoneID == "" || recordsetID == "" {
+		return resource.ErrorMsg{
+			Err: fmt.Errorf("missing DNS zone or recordset ID"),
+		}
+	}
+
+	description := values.GetString("description")
+
+	opts := dnsrecordsets.UpdateOpts{
+		Description: &description,
+	}
+
+	for _, record := range values["records"] {
+		if record = strings.TrimSpace(record); record != "" {
+			opts.Records = append(opts.Records, record)
+		}
+	}
+
+	if len(opts.Records) == 0 {
+		return resource.ErrorMsg{
+			Err: fmt.Errorf("at least one DNS record is required"),
+		}
+	}
+
+	if value := strings.TrimSpace(values.GetString("ttl")); value != "" {
+		ttl, err := strconv.Atoi(value)
+		if err != nil || ttl <= 0 {
+			return resource.ErrorMsg{
+				Err: fmt.Errorf("TTL must be a positive integer"),
+			}
+		}
+
+		opts.TTL = &ttl
+	}
+
+	client, err := r.context.DNSV2()
+	if err != nil {
+		return resource.ErrorMsg{Err: err}
+	}
+
+	_, err = dnsrecordsets.Update(
+		context.Background(),
+		client,
+		zoneID,
+		recordsetID,
+		opts,
+	).Extract()
+
+	if err != nil {
+		return resource.ErrorMsg{
+			Err: fmt.Errorf("updating DNS recordset %q: %w", recordsetID, err),
 		}
 	}
 

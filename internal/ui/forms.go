@@ -199,40 +199,71 @@ func (m Model) formWidth() int {
 }
 
 func (m Model) formHeight() int {
-	if m.pendingCommand != nil {
-		minRows := 9
-		return max(min(minRows, m.height-minRows), 1)
+	tableHeight := lipgloss.Height(m.renderTable())
+	tableTop := lipgloss.Height(m.renderHeader()+"\n\n") - 1
+	tableBottom := tableTop + tableHeight - 1
+
+	const borderClearance = 3
+
+	maxModalHeight := min(
+		m.height-2*(tableTop+1+borderClearance),
+		2*(tableBottom-borderClearance)-m.height,
+	)
+
+	modalOverhead := lipgloss.Height(
+		formModalStyle.
+			Width(m.formWidth()).
+			Render(m.renderFormHeading()+"\n\n "),
+	) - 1
+
+	maxHeight := max(maxModalHeight-modalOverhead, 1)
+
+	if m.formGroup == nil {
+		return maxHeight
 	}
 
-	return max(m.height-9, 1)
+	height := lipgloss.Height(m.formGroup.Content())
+
+	if header := m.formGroup.Header(); header != "" {
+		height += lipgloss.Height(header)
+	}
+
+	if footer := m.formGroup.Footer(); footer != "" {
+		height += lipgloss.Height(footer)
+		height++
+	}
+
+	return max(min(height, maxHeight), 1)
 }
 
-//func (m *Model) resizeForm() {
-//	if m.form == nil {
-//		return
-//	}
+//func (m Model) formHeight() int {
+//	const (
+//		formModalOverhead = 9
+//		formModalClearance = 2
+//	)
 //
-//	width := m.formWidth()
+//	maxHeight := max(m.height-formModalOverhead-formModalClearance, 1)
 //
 //	if m.pendingCommand != nil {
-//		if field, ok := m.formFields[0].(*huh.Confirm); ok {
-//			theme := formTheme(m.skin)
-//
-//			contentWidth := max(
-//				width-theme.Focused.Base.GetHorizontalFrameSize(),
-//				1,
-//			)
-//
-//			field.Title(ansi.Wrap(
-//				m.pendingCommand.message,
-//				contentWidth,
-//				"",
-//			))
-//		}
+//		return min(formModalOverhead, maxHeight)
 //	}
 //
-//	m.form.WithWidth(width)
-//	m.form.WithHeight(m.formHeight())
+//	if m.formGroup == nil {
+//		return maxHeight
+//	}
+//
+//	height := lipgloss.Height(m.formGroup.Content())
+//
+//	if header := m.formGroup.Header(); header != "" {
+//		height += lipgloss.Height(header)
+//	}
+//
+//	if footer := m.formGroup.Footer(); footer != "" {
+//		height += lipgloss.Height(footer)
+//		height++
+//	}
+//
+//	return max(min(height, maxHeight), 1)
 //}
 
 func (m *Model) resizeForm() {

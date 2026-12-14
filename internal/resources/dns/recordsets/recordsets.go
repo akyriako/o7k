@@ -54,6 +54,7 @@ func (r *Resource) Commands() []resource.Command {
 		{Key: "shift-z", Description: "Zone"},
 		{Key: "ctrl+n", Description: "Create", RowIndependent: true},
 		{Key: "ctrl+d", Description: "Delete", StatusLabel: "Deleting", RequiresConfirmation: true, ConfirmationMessage: "Are you sure you want to delete this recordset?"},
+		{Key: "ctrl+e", Description: "Edit"},
 	}
 }
 
@@ -109,6 +110,8 @@ func (r *Resource) Execute(command resource.Command, row resource.Row) tea.Cmd {
 		return r.create(row)
 	case "ctrl+d":
 		return r.delete(row)
+	case "ctrl+e":
+		return r.edit(row)
 
 	}
 
