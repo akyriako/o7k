@@ -3,6 +3,7 @@ package ui
 import (
 	"github.com/akyriako/o7k/internal/config"
 	"github.com/charmbracelet/bubbles/table"
+	"github.com/charmbracelet/huh"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -38,6 +39,8 @@ var (
 	tableTitleStyle           lipgloss.Style
 	errorScrollbarTrackStyle  lipgloss.Style
 	errorScrollbarThumbStyle  lipgloss.Style
+	formModalStyle            lipgloss.Style
+	formTitleStyle            lipgloss.Style
 )
 
 func initStyles(skin config.Skin) {
@@ -141,6 +144,21 @@ func initStyles(skin config.Skin) {
 		Background(lipgloss.Color(skin.Main.Background)).
 		Bold(true)
 
+	//FormView
+
+	formModalStyle = lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(lipgloss.Color(skin.Main.Foreground)).
+		BorderBackground(lipgloss.Color(skin.Main.Background)).
+		Foreground(lipgloss.Color(skin.Main.Foreground)).
+		Background(lipgloss.Color(skin.Main.Background)).
+		Padding(1, 1)
+
+	formTitleStyle = lipgloss.NewStyle().
+		Foreground(lipgloss.Color(skin.TableTitle)).
+		Background(lipgloss.Color(skin.Main.Background)).
+		Bold(true)
+
 	//ErrorView
 
 	errorModalStyle = lipgloss.NewStyle().
@@ -186,4 +204,83 @@ func tableStyles(skin config.Skin) table.Styles {
 		Transform(ansi.Strip)
 
 	return styles
+}
+
+func formTheme(skin config.Skin) *huh.Theme {
+	t := huh.ThemeCharm()
+
+	fg := lipgloss.Color(skin.Main.Foreground)
+	bg := lipgloss.Color(skin.Main.Background)
+	title := lipgloss.Color(skin.TableTitle)
+	accent := lipgloss.Color(skin.HeaderCommandKey)
+	muted := lipgloss.Color(skin.CommandPlaceholder)
+	errColor := lipgloss.Color(skin.ErrorTitle)
+
+	for _, f := range []*huh.FieldStyles{
+		&t.Focused,
+		&t.Blurred,
+	} {
+		// Titles and descriptions
+		f.Title = f.Title.Foreground(title)
+		f.NoteTitle = f.NoteTitle.Foreground(title)
+		f.Description = f.Description.Foreground(muted)
+		f.ErrorIndicator = f.ErrorIndicator.Foreground(errColor)
+		f.ErrorMessage = f.ErrorMessage.Foreground(errColor)
+
+		// Select
+		f.SelectSelector = f.SelectSelector.Foreground(accent)
+		f.Option = f.Option.Foreground(fg)
+		f.NextIndicator = f.NextIndicator.Foreground(accent)
+		f.PrevIndicator = f.PrevIndicator.Foreground(accent)
+
+		// Multi-select
+		f.MultiSelectSelector = f.MultiSelectSelector.Foreground(accent)
+		f.SelectedOption = f.SelectedOption.Foreground(accent)
+		f.SelectedPrefix = f.SelectedPrefix.Foreground(accent)
+		f.UnselectedOption = f.UnselectedOption.Foreground(fg)
+		f.UnselectedPrefix = f.UnselectedPrefix.Foreground(muted)
+
+		// Text input and textarea
+		f.TextInput.Cursor = f.TextInput.Cursor.Foreground(accent)
+		f.TextInput.CursorText = f.TextInput.CursorText.Foreground(fg)
+		f.TextInput.Placeholder = f.TextInput.Placeholder.Foreground(muted)
+		f.TextInput.Prompt = f.TextInput.Prompt.Foreground(accent)
+		f.TextInput.Text = f.TextInput.Text.Foreground(fg)
+
+		// Confirmation buttons
+		f.FocusedButton = f.FocusedButton.
+			Foreground(lipgloss.Color(skin.ModalButton.Foreground)).
+			Background(lipgloss.Color(skin.ModalButton.Background))
+
+		f.BlurredButton = f.BlurredButton.
+			Foreground(fg).
+			Background(bg)
+
+		f.Next = f.Next.
+			Foreground(lipgloss.Color(skin.ModalButton.Foreground)).
+			Background(lipgloss.Color(skin.ModalButton.Background))
+
+		// File picker
+		f.Directory = f.Directory.Foreground(title)
+		f.File = f.File.Foreground(fg)
+	}
+
+	// Focus indicator
+	t.Focused.Base = t.Focused.Base.BorderForeground(accent)
+	t.Focused.Card = t.Focused.Card.BorderForeground(accent)
+
+	// Group
+	t.Group.Title = t.Group.Title.Foreground(title)
+	t.Group.Description = t.Group.Description.Foreground(muted)
+
+	// Help
+	t.Help.ShortKey = t.Help.ShortKey.Foreground(accent)
+	t.Help.ShortDesc = t.Help.ShortDesc.Foreground(muted)
+	t.Help.ShortSeparator = t.Help.ShortSeparator.Foreground(muted)
+	t.Help.FullKey = t.Help.FullKey.Foreground(accent)
+	t.Help.FullDesc = t.Help.FullDesc.Foreground(muted)
+	t.Help.FullSeparator = t.Help.FullSeparator.Foreground(muted)
+	t.Help.Ellipsis = t.Help.Ellipsis.Foreground(muted)
+
+	return t
 }

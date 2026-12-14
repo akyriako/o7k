@@ -211,3 +211,23 @@ func (m *Model) wrapDetailContent() {
 
 	m.detailViewport.SetContent(wrapped)
 }
+
+func restoreDefaultBackground(content string, background lipgloss.Color) string {
+	style := lipgloss.NewStyle().Background(background)
+	prefix := ansiSGR.FindString(style.Render("x"))
+
+	if prefix == "" {
+		return content
+	}
+
+	return ansiSGR.ReplaceAllStringFunc(content, func(sequence string) string {
+		switch sequence {
+		case "\x1b[m", "\x1b[0m":
+			return sequence + prefix
+		case "\x1b[49m":
+			return prefix
+		default:
+			return sequence
+		}
+	}) + "\x1b[0m"
+}

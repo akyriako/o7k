@@ -15,6 +15,8 @@ type pluginResource struct {
 	metadata pluginsdk.Metadata
 }
 
+var _ resource.FormSubmitter = (*pluginResource)(nil)
+
 func newResource(r pluginsdk.Resource, metadata pluginsdk.Metadata) resource.Resource {
 	return &pluginResource{resource: r, metadata: metadata}
 }
@@ -57,10 +59,13 @@ func (r *pluginResource) Commands() []resource.Command {
 
 	for _, command := range commands {
 		result = append(result, resource.Command{
-			Key:         command.Key,
-			Description: command.Description,
-			Default:     command.Default,
-			StatusLabel: command.StatusLabel,
+			Key:                  command.Key,
+			Description:          command.Description,
+			Default:              command.Default,
+			StatusLabel:          command.StatusLabel,
+			RowIndependent:       command.RowIndependent,
+			RequiresConfirmation: command.RequiresConfirmation,
+			ConfirmationMessage:  command.ConfirmationMessage,
 		})
 	}
 
@@ -90,10 +95,13 @@ func (r *pluginResource) List(ctx context.Context) ([]resource.Row, error) {
 func (r *pluginResource) Execute(command resource.Command, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		result, err := r.resource.Execute(context.Background(), pluginsdk.Command{
-			Key:         command.Key,
-			Description: command.Description,
-			Default:     command.Default,
-			StatusLabel: command.StatusLabel,
+			Key:                  command.Key,
+			Description:          command.Description,
+			Default:              command.Default,
+			StatusLabel:          command.StatusLabel,
+			RowIndependent:       command.RowIndependent,
+			RequiresConfirmation: command.RequiresConfirmation,
+			ConfirmationMessage:  command.ConfirmationMessage,
 		}, pluginsdk.Row{
 			ID:     row.ID,
 			Fields: row.Fields,
@@ -102,57 +110,123 @@ func (r *pluginResource) Execute(command resource.Command, row resource.Row) tea
 			return resource.DetailsMsg{Err: err}
 		}
 
-		if result.Details != nil {
-			var content any
+		return resultToMsg(result)
+	}
+}
 
-			if err := json.Unmarshal(result.Details.Content, &content); err != nil {
-				return resource.DetailsMsg{
-					Err: fmt.Errorf("decoding plugin details: %w", err),
-				}
-			}
+func resultToMsg(result pluginsdk.Result) tea.Msg {
+	if result.Details != nil {
+		var content any
 
+		if err := json.Unmarshal(result.Details.Content, &content); err != nil {
 			return resource.DetailsMsg{
-				ID:      result.Details.ID,
-				Content: content,
+				Err: fmt.Errorf("decoding plugin details: %w", err),
 			}
 		}
 
-		if result.Navigate != nil {
-			if len(result.Navigate.Scope) > 0 {
-				return resource.NavigateScopedMsg{
-					Resource: result.Navigate.Resource,
-					Scope:    result.Navigate.Scope,
-				}
-			}
+		return resource.DetailsMsg{
+			ID:      result.Details.ID,
+			Content: content,
+		}
+	}
 
-			if result.Navigate.Field != "" {
-				return resource.NavigateFilteredMsg{
-					Resource: result.Navigate.Resource,
-					Field:    result.Navigate.Field,
-					Value:    result.Navigate.Value,
-				}
-			}
-
-			return resource.NavigateMsg{
+	if result.Navigate != nil {
+		if len(result.Navigate.Scope) > 0 {
+			return resource.NavigateScopedMsg{
 				Resource: result.Navigate.Resource,
-				ID:       result.Navigate.ID,
+				Scope:    result.Navigate.Scope,
 			}
 		}
 
-		if result.Terminal != nil {
-			return resource.LaunchTerminalMsg{
-				Command: result.Terminal.Command,
-				Args:    result.Terminal.Args,
+		if result.Navigate.Field != "" {
+			return resource.NavigateFilteredMsg{
+				Resource: result.Navigate.Resource,
+				Field:    result.Navigate.Field,
+				Value:    result.Navigate.Value,
 			}
 		}
 
-		if result.RefreshOnComplete {
-			return resource.CommandCompletedMsg{
-				RefreshOnCompletion: result.RefreshOnComplete,
+		return resource.NavigateMsg{
+			Resource: result.Navigate.Resource,
+			ID:       result.Navigate.ID,
+		}
+	}
+
+	if result.Terminal != nil {
+		return resource.LaunchTerminalMsg{
+			Command: result.Terminal.Command,
+			Args:    result.Terminal.Args,
+		}
+	}
+
+	if result.Form != nil {
+		return resource.FormMsg{
+			Form: convertForm(result.Form),
+		}
+	}
+
+	if result.RefreshOnComplete {
+		return resource.CommandCompletedMsg{
+			RefreshOnCompletion: true,
+		}
+	}
+
+	return nil
+}
+
+func convertForm(form *pluginsdk.Form) resource.Form {
+	fields := make([]resource.FormField, 0, len(form.Fields))
+
+	for _, field := range form.Fields {
+		options := make([]resource.FormOption, 0, len(field.Options))
+
+		for _, option := range field.Options {
+			options = append(options, resource.FormOption{
+				Label: option.Label,
+				Value: option.Value,
+			})
+		}
+
+		fields = append(fields, resource.FormField{
+			Key:         field.Key,
+			Title:       field.Title,
+			Description: field.Description,
+			Type:        resource.FormFieldType(field.Type),
+			Values:      field.Values,
+			Options:     options,
+		})
+	}
+
+	return resource.Form{
+		ID:          form.ID,
+		Title:       form.Title,
+		Description: form.Description,
+		Fields:      fields,
+	}
+}
+
+func (r *pluginResource) Submit(formID string, values resource.FormValues) tea.Cmd {
+	return func() tea.Msg {
+		submitter, ok := r.resource.(pluginsdk.FormSubmitter)
+		if !ok {
+			return resource.ErrorMsg{
+				Err: fmt.Errorf(
+					"resource %q does not support form submission",
+					r.Kind(),
+				),
 			}
 		}
 
-		return nil
+		result, err := submitter.Submit(
+			context.Background(),
+			formID,
+			pluginsdk.FormValues(values),
+		)
+		if err != nil {
+			return resource.ErrorMsg{Err: err}
+		}
+
+		return resultToMsg(result)
 	}
 }
 

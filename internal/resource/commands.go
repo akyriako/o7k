@@ -42,3 +42,12 @@ type LaunchTerminalMsg struct {
 	Command string
 	Args    []string
 }
+
+type FormMsg struct {
+	Form Form
+}
+
+type FormResultMsg struct {
+	ID     string
+	Values FormValues
+}

@@ -3,6 +3,7 @@ package secrets
 import (
 	"context"
 	"encoding/base64"
+	"fmt"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -107,4 +108,24 @@ func isTextPayload(payload []byte) bool {
 	return strings.IndexFunc(string(payload), func(r rune) bool {
 		return !unicode.IsPrint(r) && !unicode.IsSpace(r)
 	}) == -1
+}
+
+func (r *Resource) delete(row resource.Row) tea.Cmd {
+	return func() tea.Msg {
+		client, err := r.context.KeyManagerV1()
+		if err != nil {
+			return resource.ErrorMsg{Err: err}
+		}
+
+		err = barbicansecrets.Delete(context.Background(), client, row.ID).ExtractErr()
+		if err != nil {
+			return resource.ErrorMsg{
+				Err: fmt.Errorf("deleting secret %q: %w", row.ID, err),
+			}
+		}
+
+		return resource.CommandCompletedMsg{
+			RefreshOnCompletion: true,
+		}
+	}
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/huh"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/patrickmn/go-cache"
 )
@@ -81,8 +82,16 @@ type Model struct {
 	detailContentWrap   bool
 	detailLabel         string
 
-	commandMode bool
-	command     textinput.Model
+	commandMode    bool
+	command        textinput.Model
+	pendingCommand *pendingCommand
+
+	formMode       bool
+	form           *huh.Form
+	formDefinition resource.Form
+	formSubmitter  resource.FormSubmitter
+	formGroup      *huh.Group
+	formFields     []huh.Field
 }
 
 func New(registry *resource.Registry, openstackContext *openstack.Context, pluginHost *plugins.Host, version string, cfg config.Config) Model {
@@ -194,7 +203,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case "esc", "enter":
 				m.setError(nil)
 
-				if len(m.navigation) > 0 {
+				if !m.loaded && len(m.navigation) > 0 {
 					m.autoRefreshPaused = false
 					return m, tea.Batch(m.navigateBack(), m.scheduleAutoRefresh())
 				}
@@ -258,9 +267,136 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.status = ""
 		}
 		return m, nil
+
+	case resource.FormMsg:
+		submitter, ok := m.resource.(resource.FormSubmitter)
+		if !ok {
+			m.setError(fmt.Errorf(
+				"resource %q does not support form submission",
+				m.resource.Kind(),
+			))
+			return m, nil
+		}
+
+		form, group, fields, err := buildForm(msg.Form, m.skin)
+		if err != nil {
+			m.setError(err)
+			return m, nil
+		}
+
+		m.form = form
+		m.formGroup = group
+		m.formFields = fields
+		m.formDefinition = msg.Form
+		m.formSubmitter = submitter
+		m.formMode = true
+
+		m.resizeForm()
+
+		return m, m.form.Init()
+
+	case resource.FormResultMsg:
+		submitter := m.formSubmitter
+		m.closeForm()
+
+		if submitter == nil {
+			return m, nil
+		}
+
+		m.showLoading = true
+		m.loadingLabel = "Submitting"
+
+		loadID := m.loadID
+
+		return m, tea.Batch(
+			m.spinner.Tick,
+			tea.Sequence(
+				submitter.Submit(msg.ID, msg.Values),
+				func() tea.Msg {
+					return resource.CommandCompletedMsg{
+						LoadID: loadID,
+					}
+				},
+			),
+		)
+	}
+
+	if m.formMode {
+		switch msg := msg.(type) {
+		case tea.KeyMsg:
+			switch msg.String() {
+			case "esc":
+				m.closeForm()
+				return m, nil
+
+			case "ctrl+x":
+				return m, tea.Quit
+			}
+
+		case tea.WindowSizeMsg:
+			m.width = msg.Width
+			m.height = msg.Height
+			m.Resize()
+			return m, nil
+
+		case autoRefreshMsg:
+			if msg.generation != m.autoRefreshGeneration {
+				return m, nil
+			}
+
+			m.autoRefreshScheduled = false
+			return m, m.scheduleAutoRefresh()
+
+		case resource.CommandCompletedMsg:
+			if msg.LoadID == m.loadID {
+				m.showLoading = false
+				m.loadingLabel = ""
+			}
+
+			return m, nil
+		}
+
+		updated, cmd := m.form.Update(msg)
+		m.form = updated.(*huh.Form)
+
+		switch m.form.State {
+		case huh.StateCompleted:
+			if !m.form.GetBool("__submit") {
+				m.closeForm()
+				return m, nil
+			}
+
+			if m.pendingCommand != nil {
+				pending := m.pendingCommand
+				m.closeForm()
+
+				return m, m.runResourceCommand(
+					pending.command,
+					pending.row,
+				)
+			}
+
+			result := resource.FormResultMsg{
+				ID:     m.formDefinition.ID,
+				Values: collectFormValues(m.form, m.formDefinition),
+			}
+
+			m.formMode = false
+
+			return m, func() tea.Msg {
+				return result
+			}
+
+		case huh.StateAborted:
+			m.closeForm()
+			return m, nil
+		}
+
+		return m, cmd
 	}
 
 	if keyMsg, ok := msg.(tea.KeyMsg); ok && keyMsg.String() == "esc" {
+
 		if m.detailMode {
 			m.detailContentIsJson = false
 			m.detailContentWrap = false
@@ -862,8 +998,12 @@ func (m Model) View() string {
 		Background(lipgloss.Color(m.skin.Main.Background)).
 		Render(view)
 
+	if m.formMode && m.form != nil {
+		view = overlayCenter(view, m.renderFormModal())
+	}
+
 	if m.err != nil {
-		return overlayCenter(view, m.renderErrorModal())
+		view = overlayCenter(view, m.renderErrorModal())
 	}
 
 	return view
@@ -885,6 +1025,10 @@ func (m *Model) Resize() {
 	)
 
 	m.table.SetHeight(contentHeight)
+
+	if m.formMode {
+		m.resizeForm()
+	}
 
 	wasAtBottom := m.detailViewport.AtBottom()
 	m.detailViewport.Width = max(m.width-2, 1)

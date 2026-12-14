@@ -3,7 +3,7 @@
 
 **o7k** (pronounced **oooo-sju-k** 🇸🇪) is a terminal UI for OpenStack, **heavily** inspired by [k9s](https://github.com/derailed/k9s) ❣️ 
 
-It provides a fast way to inspect and navigate OpenStack resources directly from the terminal.
+It provides a fast way to inspect, navigate and manage OpenStack resources directly from the terminal.
 
 ![o7k demo](assets/demo/demo.gif)
 
@@ -269,6 +269,27 @@ When navigating to a related collection, **o7k** filters the destination resourc
 <img width="2544" height="1247" alt="image" src="https://github.com/user-attachments/assets/ca91e438-06a9-4120-8753-c3b0dcd5ab4c" />
 
 Press `Esc` to return to the previous resource and selection.
+
+### Resource Management
+
+**o7k** supports creating, editing and deleting resources directly from the terminal, **where implemented**.
+
+Resource management commands follow a common convention:
+
+| Key | Action |
+|---|---|
+| `Ctrl+N` | Create a resource |
+| `Ctrl+E` | Edit the selected resource |
+| `Ctrl+D` | Delete the selected resource |
+
+Creation and editing use interactive forms, while destructive operations require explicit confirmation.
+
+Press `Esc` to cancel a form without submitting any changes.
+
+> [!TIP]
+> Resource management is currently implemented for Barbican secrets and Designate zones and recordsets, with additional resources to follow.
+> 
+> The same functionality is available to provider plugins through the public `pluginsdk`.
 
 ## Currently Supported Resources
 
@@ -692,6 +713,24 @@ return func() tea.Msg {
 ```
 
 The UI handles `resource.DetailsMsg` generically and renders its JSON content in the details view.
+
+##### Resource management and forms
+
+Resources can optionally expose commands for creating, editing and deleting resources.
+
+Additional properties of `resource.Command` include:
+
+- `RowIndependent`: allows a command to execute without a selected row, including when the resource table is empty.
+- `RequiresConfirmation`: displays a confirmation dialog before executing the command.
+- `ConfirmationMessage`: provides a custom confirmation message.
+
+Resources requiring user input return a `resource.FormMsg` containing a declarative `resource.Form` definition and implement the optional `resource.FormSubmitter` interface.
+
+Supported field types include input, text, select, multiselect, confirm, list and hidden fields.
+
+Form definitions and submission handlers should be implemented in a separate `forms.go` file alongside `commands.go`.
+
+The UI handles form rendering, interaction and cancellation generically. Resource-specific validation and API operations remain the responsibility of the resource implementation.
 
 #### 8. Add navigation to related resources
 
@@ -1310,6 +1349,25 @@ func (r *Resource) Execute(ctx context.Context, command pluginsdk.Command, row p
 ```
 
 Keep the implementation of individual commands in `commands.go`.
+
+##### Resource management and forms
+
+Provider plugins support the same resource management capabilities as native **o7k** resources.
+
+Plugin commands can use `RowIndependent`, `RequiresConfirmation` and `ConfirmationMessage` to control command execution.
+
+To request user input, return a `pluginsdk.Result` containing a `pluginsdk.Form` definition and implement the optional `pluginsdk.FormSubmitter` interface:
+
+```go
+Submit(ctx context.Context, formID string, values pluginsdk.FormValues) (pluginsdk.Result, error)
+```
+
+>[!TIP]
+> Form definitions and submitted values are transported transparently over gRPC. Plugins do not need to implement any UI-related functionality or introduce additional UI dependencies.
+> 
+> Return `pluginsdk.Result{RefreshOnComplete: true}` after a successful resource modification to refresh the resource table.
+> 
+> Form definitions and submission handlers should be implemented in a separate `forms.go` file.
 
 #### 9. Return resource details
 

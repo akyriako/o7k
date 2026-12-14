@@ -48,6 +48,8 @@ func (r *Resource) Commands() []resource.Command {
 	return []resource.Command{
 		{Key: "s", Description: "Show", Default: true},
 		{Key: "p", Description: "Payload"},
+		{Key: "ctrl+n", Description: "Create", RowIndependent: true},
+		{Key: "ctrl+d", Description: "Delete", StatusLabel: "Deleting", RequiresConfirmation: true, ConfirmationMessage: "Are you sure you want to delete this secret?"},
 	}
 }
 
@@ -95,6 +97,10 @@ func (r *Resource) Execute(command resource.Command, row resource.Row) tea.Cmd {
 		return r.show(row)
 	case "p":
 		return r.payload(row)
+	case "ctrl+n":
+		return r.create()
+	case "ctrl+d":
+		return r.delete(row)
 	default:
 		return nil
 	}
