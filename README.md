@@ -201,8 +201,9 @@ The following variables are honoured: `OS_AUTH_URL`, `OS_USERNAME` or `OS_USER_I
 | `Enter` | Execute the default action for the selected resource |
 | `r` | Refresh the current resource |
 | `c` | Copy the current detail-view as JSON or table-view as tab-delimited text |
-| `Esc` | Dismiss / return to the previous view |
+| `Esc` | Clear active filter / dismiss / return to the previous view |
 | `Ctrl+X` | Quit |
+| `/` | Interactively filter the current resource table |
 
 > [!TIP] 
 > **o7k** will automatically refresh the current resource every 30s, you don't need to explicitely press `r`.
@@ -219,6 +220,20 @@ e.g.:
 ```
 
 Resource-specific commands are displayed in the _header_ while a resource is active.
+
+### Interactive Filtering
+
+Press `/` to interactively filter the current resource table. Filtering is case-insensitive and matches
+substrings across all table columns as you type, without issuing additional API requests.
+
+Press `Enter` to return focus to the table while keeping the filter active, `/` to edit the filter,
+or `Esc` to clear it.
+
+The table title displays the number of matching resources, the total resource count and the active filter,
+e.g. `images[15/200] (filter:"ubuntu")`.
+
+Filters are preserved across manual and automatic refreshes and restored when navigating back to a
+previous resource. Copying a filtered table includes only the matching rows.
 
 ### Resource Caching
 
@@ -690,6 +705,7 @@ func (r *Resource) Commands() []resource.Command {
 > c        Copy
 > esc      Dismiss / navigate back
 > enter    Default resource command
+> /        Filter resource table
 > ```
 
 #### 7. Implement command execution
