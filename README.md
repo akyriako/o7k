@@ -299,17 +299,21 @@ Press `Esc` to cancel a form without submitting any changes.
 | **Keystone / Identity**               | domains, projects, users, groups, roles                          |   ✅    |
 | **Keystone / Catalog**                | catalog, services, endpoints, regions                            |   ✅    |
 | **Cinder / Block Storage**            | volumes, snapshots, volume types, volume backups                 |   ✅    |
+| **Cinder / Block Storage**            | volume services                                                  |   ✅    |
 | **Glance / Image**                    | images                                                           |   ✅    |
 | **Swift / Object Storage**            | swift containers, swift objects                                  |   ✅    |
 | **Nova / Compute**                    | servers, flavors                                                 |   ✅    |
 | **Nova / Compute**                    | keypairs, server groups, availability zones                      |   ✅    |
 | **Nova / Compute**                    | hypervisors, host aggregates                                     |   ✅    |
+| **Nova / Compute**                    | compute services                                                 |   ✅    |
 | **Neutron / Network**                 | networks, subnets, ports, routers, floating IPs, security groups |   ✅    |
 | **Neutron / Network**                 | security group rules                                             |   ✅    |
 | **Neutron / Network**                 | router interfaces                                                |   ⬜    |
+| **Neutron / Network**                 | network agents                                                   |   ✅    |
 | **Designate / DNS**                   | zones, recordsets                                                |   ✅    |
 | **Heat / Orchestration**              | stacks, stack resources, stack events                            |   ✅    |
 | **Heat / Orchestration**              | software deployments                                             |   ✅    |
+| **Heat / Orchestration**              | orchestration services                                           |   ✅    |
 | **Octavia / Load Balancing**          | load balancers, listeners, pools, members                        |   ✅    |
 | **Octavia / Load Balancing**          | health monitors, L7 policies, L7 rules                           |   ✅    |
 | **Barbican / Key Manager**            | secrets, secret containers, orders                               |   ✅    |
@@ -345,6 +349,7 @@ Press `Esc` to cancel a form without submitting any changes.
 | Nova / Compute                    | Availability Zones     | `availabilityzones`      | `availabilityzone`, `azs`, `az`                   |
 | Nova / Compute                    | Hypervisors            | `hypervisors`            | `hypervisor`, `hyp`, `hyps`                       |
 | Nova / Compute                    | Host Aggregates        | `aggregates`             | `aggregate`, `hostaggregates`, `hostaggregate`    |
+| Nova / Compute                    | Compute Services       | `computeservices`        | `computeservice`, `cs`                            |
 | Neutron / Network                 | Networks               | `networks`               | `network`, `net`                                  |
 | Neutron / Network                 | Subnets                | `subnets`                | `subnet`                                          |
 | Neutron / Network                 | Ports                  | `ports`                  | `port`                                            |
@@ -352,10 +357,12 @@ Press `Esc` to cancel a form without submitting any changes.
 | Neutron / Network                 | Floating IPs           | `floatingips`            | `floatingip`, `fips`, `fip`                       |
 | Neutron / Network                 | Security Groups        | `securitygroups`         | `securitygroup`, `secgroups`, `secgroup`, `sg`    |
 | Neutron / Network                 | Security Group Rules   | `securitygrouprules`     | `securitygrouprule`, `secrules`, `secrule`, `sgr` |
+| Neutron / Network                 | Network Agents         | `networkagents`          | `networkagent`, `agents`, `agent`                 |
 | Cinder / Block Storage            | Volumes                | `volumes`                | `volume`, `vol`                                   |
 | Cinder / Block Storage            | Snapshots              | `snapshots`              | `snapshot`, `snap`                                |
 | Cinder / Block Storage            | Volume Types           | `volumetypes`            | `volumetype`                                      |
 | Cinder / Block Storage            | Volume Backups         | `backups`                | `backup`, `volume-backups`, `volume-backup`       |
+| Cinder / Block Storage            | Block Storage Services | `volumeservices`         | `volumeservice`, `vs`                             |
 | Glance / Image                    | Images                 | `images`                 | `image`, `img`                                    |
 | Swift / Object Storage            | Swift Containers       | `swift-containers`       | `swift-container`                                 |
 | Swift / Object Storage            | Swift Objects          | `swift-objects`          | `swift-object`                                    |
@@ -363,6 +370,7 @@ Press `Esc` to cancel a form without submitting any changes.
 | Heat / Orchestration              | Stack Resources        | `stack-resources`        | `stack-resource`                                  |
 | Heat / Orchestration              | Stack Events           | `stack-events`           | `stack-event`                                     |
 | Heat / Orchestration              | Software Deployments   | `software-deployments`   | `software-deployment`                             |
+| Heat / Orchestration              | Orchestration Services | `orchestrationservices`  | `orchestrationservice`, `os`                      |
 | Octavia / Load Balancing          | Load Balancers         | `loadbalancers`          | `loadbalancer`, `lbs`, `lb`                       |
 | Octavia / Load Balancing          | Listeners              | `listeners`              | `listener`                                        |
 | Octavia / Load Balancing          | Pools                  | `pools`                  | `pool`                                            |

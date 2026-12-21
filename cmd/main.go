@@ -14,6 +14,7 @@ import (
 	"github.com/akyriako/o7k/internal/resource"
 	"github.com/akyriako/o7k/internal/resources/aliases"
 	"github.com/akyriako/o7k/internal/resources/blockstorage/backups"
+	volumeservices "github.com/akyriako/o7k/internal/resources/blockstorage/services"
 	"github.com/akyriako/o7k/internal/resources/blockstorage/snapshots"
 	"github.com/akyriako/o7k/internal/resources/blockstorage/volumes"
 	"github.com/akyriako/o7k/internal/resources/blockstorage/volumetypes"
@@ -25,6 +26,7 @@ import (
 	"github.com/akyriako/o7k/internal/resources/compute/keypairs"
 	"github.com/akyriako/o7k/internal/resources/compute/servergroups"
 	"github.com/akyriako/o7k/internal/resources/compute/servers"
+	computeservices "github.com/akyriako/o7k/internal/resources/compute/services"
 	"github.com/akyriako/o7k/internal/resources/containers/coe/clusters"
 	"github.com/akyriako/o7k/internal/resources/containers/coe/clustertemplates"
 	"github.com/akyriako/o7k/internal/resources/containers/coe/nodegroups"
@@ -57,6 +59,7 @@ import (
 	"github.com/akyriako/o7k/internal/resources/loadbalancing/loadbalancers"
 	"github.com/akyriako/o7k/internal/resources/loadbalancing/members"
 	"github.com/akyriako/o7k/internal/resources/loadbalancing/pools"
+	"github.com/akyriako/o7k/internal/resources/networking/agents"
 	"github.com/akyriako/o7k/internal/resources/networking/floatingips"
 	"github.com/akyriako/o7k/internal/resources/networking/networks"
 	"github.com/akyriako/o7k/internal/resources/networking/ports"
@@ -66,6 +69,7 @@ import (
 	"github.com/akyriako/o7k/internal/resources/networking/subnets"
 	swiftcontainers "github.com/akyriako/o7k/internal/resources/objectstorage/containers"
 	swiftobjects "github.com/akyriako/o7k/internal/resources/objectstorage/objects"
+	orchestrationservices "github.com/akyriako/o7k/internal/resources/orchestration/services"
 	"github.com/akyriako/o7k/internal/resources/orchestration/softwaredeployments"
 	"github.com/akyriako/o7k/internal/resources/orchestration/stackevents"
 	"github.com/akyriako/o7k/internal/resources/orchestration/stackresources"
@@ -579,6 +583,22 @@ func registerAll(r *resource.Registry, openstackContext *openstack.Context) (err
 
 	if err := r.RegisterNavigationOnly(dbbackups.New(openstackContext)); err != nil {
 		errs = errors.Join(errs, fmt.Errorf("registering trove database backups resource: %w", err))
+	}
+
+	if err := r.Register(computeservices.New(openstackContext)); err != nil {
+		errs = errors.Join(errs, fmt.Errorf("registering compute services resource: %w", err))
+	}
+
+	if err := r.Register(agents.New(openstackContext)); err != nil {
+		errs = errors.Join(errs, fmt.Errorf("registering network agents resource: %w", err))
+	}
+
+	if err := r.Register(volumeservices.New(openstackContext)); err != nil {
+		errs = errors.Join(errs, fmt.Errorf("registering volume services resource: %w", err))
+	}
+
+	if err := r.Register(orchestrationservices.New(openstackContext)); err != nil {
+		errs = errors.Join(errs, fmt.Errorf("registering orchestration services resource: %w", err))
 	}
 
 	return errs
