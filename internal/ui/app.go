@@ -15,6 +15,7 @@ import (
 	"github.com/akyriako/o7k/internal/resources/contexts"
 	pluginresource "github.com/akyriako/o7k/internal/resources/plugins"
 	"github.com/akyriako/o7k/internal/terminal"
+	"github.com/charmbracelet/bubbles/cursor"
 	"github.com/charmbracelet/bubbles/spinner"
 	"github.com/charmbracelet/bubbles/table"
 	"github.com/charmbracelet/bubbles/textinput"
@@ -35,6 +36,9 @@ type Model struct {
 	registry     *resource.Registry
 	resource     resource.Resource
 	resourceRows []resource.Row
+	visibleRows  []resource.Row
+
+	searchQuery string
 
 	table        table.Model
 	tableXOffset int
@@ -85,6 +89,9 @@ type Model struct {
 	commandMode    bool
 	command        textinput.Model
 	pendingCommand *pendingCommand
+
+	searchMode bool
+	search     textinput.Model
 
 	formMode       bool
 	form           *huh.Form
@@ -140,6 +147,14 @@ func New(registry *resource.Registry, openstackContext *openstack.Context, plugi
 
 	errorViewport := viewport.New(1, 1)
 
+	search := textinput.New()
+	search.Prompt = "/"
+	search.CharLimit = 256
+	search.PromptStyle = command.PromptStyle
+	search.TextStyle = command.TextStyle
+	search.Cursor.Style = command.Cursor.Style
+	search.PlaceholderStyle = command.PlaceholderStyle
+
 	s := spinner.New()
 	s.Spinner = spinner.Points
 
@@ -160,6 +175,7 @@ func New(registry *resource.Registry, openstackContext *openstack.Context, plugi
 		resource: r,
 		table:    t,
 		command:  command,
+		search:   search,
 
 		context:    openstackContext,
 		pluginHost: pluginHost,
@@ -406,6 +422,16 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 
+		if m.searchMode || (!m.commandMode && m.searchQuery != "") {
+			m.searchMode = false
+			m.search.Blur()
+			m.search.SetValue("")
+			m.searchQuery = ""
+			m.populateTable("", 0)
+			m.table.GotoTop()
+			return m, nil
+		}
+
 		m.status = ""
 		m.commandMode = false
 		m.command.Blur()
@@ -456,6 +482,33 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 
+	if m.searchMode {
+		switch msg := msg.(type) {
+		case cursor.BlinkMsg:
+			var cmd tea.Cmd
+			m.search, cmd = m.search.Update(msg)
+			return m, cmd
+
+		case tea.KeyMsg:
+			if msg.String() == "enter" {
+				m.searchMode = false
+				m.search.Blur()
+				return m, nil
+			}
+
+			var cmd tea.Cmd
+			m.search, cmd = m.search.Update(msg)
+
+			if m.searchQuery != m.search.Value() {
+				m.searchQuery = m.search.Value()
+				m.populateTable("", 0)
+				m.table.GotoTop()
+			}
+
+			return m, cmd
+		}
+	}
+
 	if m.commandMode {
 		switch msg := msg.(type) {
 		case autoRefreshMsg:
@@ -499,6 +552,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 		case "ctrl+x":
 			return m, tea.Quit
+
+		case "/":
+			m.searchMode = true
+			m.search.SetValue(m.searchQuery)
+			return m, m.search.Focus()
 
 		case ":":
 			m.status = ""
@@ -573,58 +631,14 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 
-		msg.rows = filterResourceRows(msg.rows, m.filter)
-		columns := m.resource.Columns()
-		rows := make([]table.Row, 0, len(msg.rows))
-
-		for _, row := range msg.rows {
-			values := make(table.Row, 0, len(columns))
-
-			for _, column := range columns {
-				value := row.Fields[column.Key]
-
-				if m.resource.Kind() == "contexts" &&
-					column.Key == "active" &&
-					row.ID == m.context.Cloud {
-					value = "true"
-				}
-
-				values = append(values, value)
-			}
-
-			rows = append(rows, values)
-		}
-
-		m.resourceRows = msg.rows
-		m.table.SetRows(rows)
-		m.itemCount = len(rows)
+		m.resourceRows = filterResourceRows(msg.rows, m.filter)
 
 		if m.navigateID != "" {
 			msg.selectedID = m.navigateID
 			m.navigateID = ""
 		}
 
-		cursor := 0
-
-		if len(msg.rows) > 0 {
-			found := false
-
-			if msg.selectedID != "" {
-				for i, row := range msg.rows {
-					if row.ID == msg.selectedID {
-						cursor = i
-						found = true
-						break
-					}
-				}
-			}
-
-			if !found {
-				cursor = min(msg.cursor, len(msg.rows)-1)
-			}
-
-			m.table.SetCursor(cursor)
-		}
+		m.populateTable(msg.selectedID, msg.cursor)
 
 		t := time.Now()
 		m.autoRefreshTimestamp = &t
@@ -684,11 +698,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		if cursor >= 0 && cursor < len(m.resourceRows) {
 			m.navigation = append(m.navigation, navigationEntry{
-				resource: m.resource.Kind(),
-				id:       m.resourceRows[cursor].ID,
-				filter:   m.filter,
-				scope:    m.scope,
-				rows:     m.resourceRows,
+				resource:    m.resource.Kind(),
+				id:          m.visibleRows[cursor].ID,
+				filter:      m.filter,
+				scope:       m.scope,
+				rows:        m.resourceRows,
+				searchQuery: m.searchQuery,
 			})
 		}
 
@@ -701,11 +716,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		if cursor >= 0 && cursor < len(m.resourceRows) {
 			m.navigation = append(m.navigation, navigationEntry{
-				resource: m.resource.Kind(),
-				id:       m.resourceRows[cursor].ID,
-				filter:   m.filter,
-				scope:    m.scope,
-				rows:     m.resourceRows,
+				resource:    m.resource.Kind(),
+				id:          m.visibleRows[cursor].ID,
+				filter:      m.filter,
+				scope:       m.scope,
+				rows:        m.resourceRows,
+				searchQuery: m.searchQuery,
 			})
 		}
 
@@ -722,11 +738,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		if cursor >= 0 && cursor < len(m.resourceRows) {
 			m.navigation = append(m.navigation, navigationEntry{
-				resource: m.resource.Kind(),
-				id:       m.resourceRows[cursor].ID,
-				filter:   m.filter,
-				scope:    m.scope,
-				rows:     m.resourceRows,
+				resource:    m.resource.Kind(),
+				id:          m.visibleRows[cursor].ID,
+				filter:      m.filter,
+				scope:       m.scope,
+				rows:        m.resourceRows,
+				searchQuery: m.searchQuery,
 			})
 		}
 
@@ -741,11 +758,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		if cursor >= 0 && cursor < len(m.resourceRows) {
 			m.navigation = append(m.navigation, navigationEntry{
-				resource: m.resource.Kind(),
-				id:       m.resourceRows[cursor].ID,
-				filter:   m.filter,
-				scope:    m.scope,
-				rows:     m.resourceRows,
+				resource:    m.resource.Kind(),
+				id:          m.visibleRows[cursor].ID,
+				filter:      m.filter,
+				scope:       m.scope,
+				rows:        m.resourceRows,
+				searchQuery: m.searchQuery,
 			})
 		}
 
@@ -973,6 +991,8 @@ func (m Model) View() string {
 
 	if m.commandMode {
 		commandLine = m.command.View()
+	} else if m.searchMode {
+		commandLine = m.search.View()
 	}
 
 	commandLine = lipgloss.NewStyle().

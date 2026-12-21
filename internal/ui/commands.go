@@ -45,11 +45,12 @@ type pendingCommand struct {
 type resourceScope map[string]string
 
 type navigationEntry struct {
-	resource string
-	id       string
-	filter   *resourceFilter
-	scope    resourceScope
-	rows     []resource.Row
+	resource    string
+	id          string
+	filter      *resourceFilter
+	scope       resourceScope
+	rows        []resource.Row
+	searchQuery string
 }
 
 type resourceFilter struct {
@@ -115,11 +116,11 @@ func (m *Model) executeResourceCommand(key string) tea.Cmd {
 
 		if !command.RowIndependent {
 			cursor := m.table.Cursor()
-			if cursor < 0 || cursor >= len(m.resourceRows) {
+			if cursor < 0 || cursor >= len(m.visibleRows) {
 				return nil
 			}
 
-			row = m.resourceRows[cursor]
+			row = m.visibleRows[cursor]
 		}
 
 		if command.RowIndependent && m.filter != nil {
@@ -214,6 +215,8 @@ func (m *Model) switchResource(name string, scope resourceScope) tea.Cmd {
 	m.table.SetRows(nil)
 	m.table.SetCursor(0)
 	m.resourceRows = nil
+	m.visibleRows = nil
+	m.searchQuery = ""
 	m.tableXOffset = 0
 
 	m.Resize()
@@ -282,31 +285,16 @@ func (m *Model) navigateBack() tea.Cmd {
 	m.filter = entry.filter
 	m.scope = entry.scope
 	m.resourceRows = entry.rows
-	m.itemCount = len(entry.rows)
+	m.searchQuery = entry.searchQuery
+	m.search.SetValue(m.searchQuery)
 
 	m.Resize()
+	m.populateTable(entry.id, 0)
 
-	columns := m.resource.Columns()
-	rows := make([]table.Row, 0, len(entry.rows))
-	cursor := 0
-
-	for i, row := range entry.rows {
-		values := make(table.Row, 0, len(columns))
-
-		for _, column := range columns {
-			values = append(values, row.Fields[column.Key])
-		}
-
-		rows = append(rows, values)
-
-		if row.ID == entry.id {
-			cursor = i
-		}
-	}
-
-	m.table.SetRows(rows)
+	cursor := m.table.Cursor()
 	m.table.GotoTop()
 	m.table.MoveDown(cursor)
+
 	m.tableXOffset = 0
 
 	m.err = nil
@@ -337,6 +325,26 @@ func filterResourceRows(rows []resource.Row, filter *resourceFilter) []resource.
 
 		if value == filter.value {
 			filtered = append(filtered, row)
+		}
+	}
+
+	return filtered
+}
+
+func filterInteractiveRows(rows []resource.Row, columns []resource.Column, query string) []resource.Row {
+	query = strings.ToLower(strings.TrimSpace(query))
+	if query == "" {
+		return rows
+	}
+
+	filtered := make([]resource.Row, 0, len(rows))
+
+	for _, row := range rows {
+		for _, column := range columns {
+			if strings.Contains(strings.ToLower(row.Fields[column.Key]), query) {
+				filtered = append(filtered, row)
+				break
+			}
 		}
 	}
 
@@ -391,8 +399,8 @@ func (m Model) loadResource(force bool) tea.Cmd {
 	selectedID := ""
 	cursor := m.table.Cursor()
 
-	if cursor >= 0 && cursor < len(m.resourceRows) {
-		selectedID = m.resourceRows[cursor].ID
+	if cursor >= 0 && cursor < len(m.visibleRows) {
+		selectedID = m.visibleRows[cursor].ID
 	}
 
 	return func() tea.Msg {
@@ -517,4 +525,49 @@ func (m *Model) copyTableViewport() tea.Cmd {
 
 		return clipboardResultMsg{}
 	}
+}
+
+func (m *Model) populateTable(selectedID string, fallbackCursor int) {
+	columns := m.resource.Columns()
+	m.visibleRows = filterInteractiveRows(m.resourceRows, columns, m.searchQuery)
+	rows := make([]table.Row, 0, len(m.visibleRows))
+
+	cursor := 0
+	found := false
+
+	for i, row := range m.visibleRows {
+		values := make(table.Row, 0, len(columns))
+
+		for _, column := range columns {
+			value := row.Fields[column.Key]
+
+			if m.resource.Kind() == "contexts" &&
+				column.Key == "active" &&
+				row.ID == m.context.Cloud {
+				value = "true"
+			}
+
+			values = append(values, value)
+		}
+
+		rows = append(rows, values)
+
+		if selectedID != "" && row.ID == selectedID {
+			cursor = i
+			found = true
+		}
+	}
+
+	m.table.SetRows(rows)
+	m.itemCount = len(rows)
+
+	if len(rows) == 0 {
+		return
+	}
+
+	if !found {
+		cursor = max(0, min(fallbackCursor, len(rows)-1))
+	}
+
+	m.table.SetCursor(cursor)
 }

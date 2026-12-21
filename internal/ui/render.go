@@ -85,6 +85,10 @@ func (m Model) showHeaderContext() bool {
 	)
 
 	commandCount := 5
+	if !m.detailMode {
+		commandCount++
+	}
+
 	if m.resource != nil {
 		commandCount += len(m.resource.Commands())
 	}
@@ -145,6 +149,13 @@ func (m Model) renderHeaderCommands(availableWidth int) string {
 			{Key: "r", Description: "Refresh"},
 			{Key: "c", Description: "Copy"},
 			{Key: "esc", Description: "Dismiss/Return"},
+		}
+
+		if !m.detailMode {
+			commands = append(commands, resource.Command{
+				Key:         "/",
+				Description: "Filter",
+			})
 		}
 	}
 
@@ -231,7 +242,18 @@ func (m Model) renderTable() string {
 		kind := kindStyle.Render(m.resource.Kind())
 
 		itemCountStyle := lipgloss.NewStyle().Foreground(navigationTagStyle.GetBackground())
-		itemCount := itemCountStyle.Render(fmt.Sprintf("[%d]", m.itemCount))
+
+		count := fmt.Sprintf("[%d]", m.itemCount)
+
+		if strings.TrimSpace(m.searchQuery) != "" {
+			count = fmt.Sprintf("[%d/%d] (filter:%q)",
+				len(m.visibleRows),
+				len(m.resourceRows),
+				m.searchQuery,
+			)
+		}
+
+		itemCount := itemCountStyle.Render(count)
 
 		title = fmt.Sprintf(" %s%s ", kind, itemCount)
 
@@ -288,6 +310,8 @@ func (m Model) renderTable() string {
 			emptyMessage := "No resources found"
 			if !m.loaded {
 				emptyMessage = "Failed to load resources"
+			} else if strings.TrimSpace(m.searchQuery) != "" && len(m.resourceRows) > 0 {
+				emptyMessage = "No matching resources found"
 			}
 
 			emptyContent := lipgloss.Place(
