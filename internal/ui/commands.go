@@ -305,7 +305,8 @@ func (m *Model) navigateBack() tea.Cmd {
 	}
 
 	m.table.SetRows(rows)
-	m.table.SetCursor(cursor)
+	m.table.GotoTop()
+	m.table.MoveDown(cursor)
 	m.tableXOffset = 0
 
 	m.err = nil
