@@ -7,8 +7,10 @@ import (
 
 	"github.com/gophercloud/gophercloud/v2"
 	"github.com/gophercloud/gophercloud/v2/openstack"
-	"github.com/gophercloud/gophercloud/v2/openstack/sharedfilesystems/apiversions"
 	"golang.org/x/mod/semver"
+
+	magnumversions "github.com/gophercloud/gophercloud/v2/openstack/containerinfra/apiversions"
+	manilaversions "github.com/gophercloud/gophercloud/v2/openstack/sharedfilesystems/apiversions"
 )
 
 type clientServiceBuilder func(*gophercloud.ProviderClient, gophercloud.EndpointOpts) (*gophercloud.ServiceClient, error)
@@ -31,15 +33,56 @@ func (c *Context) getClientService(key string, opts gophercloud.EndpointOpts, bu
 	return actual.(*gophercloud.ServiceClient), nil
 }
 
-func getAPIVersions(ctx context.Context, client *gophercloud.ServiceClient) ([]apiversions.APIVersion, error) {
-	pages, err := apiversions.List(client).AllPages(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("listing API versions for %s failed: %w", client.Endpoint, err)
-	}
+type apiVersion struct {
+	ID         string
+	MinVersion string
+	Version    string
+}
 
-	versions, err := apiversions.ExtractAPIVersions(pages)
-	if err != nil {
-		return nil, fmt.Errorf("listing API versions for %s failed: %w", client.Endpoint, err)
+func getAPIVersions(ctx context.Context, client *gophercloud.ServiceClient) ([]apiVersion, error) {
+	var versions []apiVersion
+
+	switch client.Type {
+	case "container-infrastructure-management":
+		pages, err := magnumversions.List(client).AllPages(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		items, err := magnumversions.ExtractAPIVersions(pages)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, v := range items {
+			versions = append(versions, apiVersion{
+				ID:         v.ID,
+				MinVersion: v.MinVersion,
+				Version:    v.Version,
+			})
+		}
+
+	case "shared-file-system":
+		pages, err := manilaversions.List(client).AllPages(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		items, err := manilaversions.ExtractAPIVersions(pages)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, v := range items {
+			versions = append(versions, apiVersion{
+				ID:         v.ID,
+				MinVersion: v.MinVersion,
+				Version:    v.Version,
+			})
+		}
+
+	default:
+		return nil, fmt.Errorf("API version discovery unsupported for service %q", client.Type)
 	}
 
 	return versions, nil
@@ -149,13 +192,14 @@ func newContainerInfraV1(provider *gophercloud.ProviderClient, opts gophercloud.
 	}
 
 	minimum := "v1"
-	required := "v1"
+	required := "v1.10"
 
 	err = checkMicroversion(context.Background(), client, minimum, required)
 	if err != nil {
 		return nil, err
 	}
 
+	client.Microversion = strings.TrimLeft(required, "v")
 	return client, nil
 }
 
