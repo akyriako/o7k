@@ -14,7 +14,7 @@ import (
 	swiftobjects "github.com/gophercloud/gophercloud/v2/openstack/objectstorage/v1/objects"
 )
 
-func (r *Resource) show(row resource.Row) tea.Cmd {
+func (r *Resource) show(ctx context.Context, row resource.Row) tea.Cmd {
 	container := row.Fields["container"]
 
 	return func() tea.Msg {
@@ -26,7 +26,7 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 			}
 		}
 
-		item, err := swiftobjects.Get(context.Background(), client, container, row.ID, nil).Extract()
+		item, err := swiftobjects.Get(ctx, client, container, row.ID, nil).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				ID:  row.ID,
@@ -43,7 +43,7 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 
 const previewSize int64 = 256 * 1024
 
-func (r *Resource) view(row resource.Row) tea.Cmd {
+func (r *Resource) view(ctx context.Context, row resource.Row) tea.Cmd {
 	container := row.Fields["container"]
 
 	return func() tea.Msg {
@@ -69,7 +69,7 @@ func (r *Resource) view(row resource.Row) tea.Cmd {
 			opts.Range = fmt.Sprintf("bytes=0-%d", previewSize-1)
 		}
 
-		result := swiftobjects.Download(context.Background(), client, container, row.ID, opts)
+		result := swiftobjects.Download(ctx, client, container, row.ID, opts)
 
 		if result.Err != nil {
 			return resource.DetailsMsg{

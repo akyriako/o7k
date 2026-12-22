@@ -9,7 +9,7 @@ import (
 	identityroles "github.com/gophercloud/gophercloud/v2/openstack/identity/v3/roles"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.IdentityV3()
 		if err != nil {
@@ -17,7 +17,7 @@ func (r *Resource) show(id string) tea.Cmd {
 		}
 
 		role, err := identityroles.Get(
-			context.Background(),
+			ctx,
 			client,
 			id,
 		).Extract()

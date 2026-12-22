@@ -14,7 +14,7 @@ type ActivatedMsg struct {
 	Err     error
 }
 
-func (r *Resource) activate(row resource.Row) tea.Cmd {
+func (r *Resource) activate(ctx context.Context, row resource.Row) tea.Cmd {
 	cloudsPaths := r.cloudsPaths
 	cloudName := row.ID
 
@@ -30,7 +30,7 @@ func (r *Resource) activate(row resource.Row) tea.Cmd {
 				Project:  cloud.Project,
 			}
 
-			err := next.ConnectFromEnv(context.Background())
+			err := next.ConnectFromEnv(ctx, r.timeout)
 
 			return ActivatedMsg{
 				Context: &next,
@@ -58,7 +58,7 @@ func (r *Resource) activate(row resource.Row) tea.Cmd {
 			Project:  cloud.Project,
 		}
 
-		err = next.Connect(context.Background(), cloud.Path)
+		err = next.Connect(ctx, cloud.Path, r.timeout)
 
 		return ActivatedMsg{
 			Context: &next,

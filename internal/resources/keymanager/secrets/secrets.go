@@ -91,16 +91,16 @@ func (r *Resource) List(ctx context.Context) ([]resource.Row, error) {
 	return rows, nil
 }
 
-func (r *Resource) Execute(command resource.Command, row resource.Row) tea.Cmd {
+func (r *Resource) Execute(ctx context.Context, command resource.Command, row resource.Row) tea.Cmd {
 	switch command.Key {
 	case "s":
-		return r.show(row)
+		return r.show(ctx, row)
 	case "p":
-		return r.payload(row)
+		return r.payload(ctx, row)
 	case "ctrl+n":
 		return r.create()
 	case "ctrl+d":
-		return r.delete(row)
+		return r.delete(ctx, row)
 	default:
 		return nil
 	}

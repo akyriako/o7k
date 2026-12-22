@@ -9,14 +9,14 @@ import (
 	manilashares "github.com/gophercloud/gophercloud/v2/openstack/sharedfilesystems/v2/shares"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.SharedFileSystemV2()
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
 
-		share, err := manilashares.Get(context.Background(), client, id).Extract()
+		share, err := manilashares.Get(ctx, client, id).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("getting share %q: %w", id, err),

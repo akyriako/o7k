@@ -9,14 +9,14 @@ import (
 	"github.com/gophercloud/gophercloud/v2/openstack/image/v2/images"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.ImageV2()
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
 
-		image, err := images.Get(context.Background(), client, id).Extract()
+		image, err := images.Get(ctx, client, id).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("getting image %q: %w", id, err),

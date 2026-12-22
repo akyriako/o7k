@@ -9,14 +9,14 @@ import (
 	identityusers "github.com/gophercloud/gophercloud/v2/openstack/identity/v3/users"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.IdentityV3()
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
 
-		user, err := identityusers.Get(context.Background(), client, id).Extract()
+		user, err := identityusers.Get(ctx, client, id).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("getting user %q: %w", id, err),

@@ -13,7 +13,7 @@ import (
 	barbicansecrets "github.com/gophercloud/gophercloud/v2/openstack/keymanager/v1/secrets"
 )
 
-func (r *Resource) show(row resource.Row) tea.Cmd {
+func (r *Resource) show(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.KeyManagerV1()
 		if err != nil {
@@ -24,7 +24,7 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 		}
 
 		item, err := barbicansecrets.Get(
-			context.Background(),
+			ctx,
 			client,
 			row.ID,
 		).Extract()
@@ -42,7 +42,7 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) payload(row resource.Row) tea.Cmd {
+func (r *Resource) payload(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.KeyManagerV1()
 		if err != nil {
@@ -53,7 +53,7 @@ func (r *Resource) payload(row resource.Row) tea.Cmd {
 		}
 
 		secret, err := barbicansecrets.Get(
-			context.Background(),
+			ctx,
 			client,
 			row.ID,
 		).Extract()
@@ -67,7 +67,7 @@ func (r *Resource) payload(row resource.Row) tea.Cmd {
 		contentType := secret.ContentTypes["default"]
 
 		payload, err := barbicansecrets.GetPayload(
-			context.Background(),
+			ctx,
 			client,
 			row.ID,
 			barbicansecrets.GetPayloadOpts{
@@ -110,14 +110,14 @@ func isTextPayload(payload []byte) bool {
 	}) == -1
 }
 
-func (r *Resource) delete(row resource.Row) tea.Cmd {
+func (r *Resource) delete(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.KeyManagerV1()
 		if err != nil {
 			return resource.ErrorMsg{Err: err}
 		}
 
-		err = barbicansecrets.Delete(context.Background(), client, row.ID).ExtractErr()
+		err = barbicansecrets.Delete(ctx, client, row.ID).ExtractErr()
 		if err != nil {
 			return resource.ErrorMsg{
 				Err: fmt.Errorf("deleting secret %q: %w", row.ID, err),

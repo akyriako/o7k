@@ -38,7 +38,7 @@ func (r *Resource) flavor(row resource.Row) tea.Cmd {
 // securityGroups violates the "no N+1 calls" rule, but this is a special case because we
 // have to first load the ports and then find out the corresponding security group ids.
 // this method should not be considered as the norm of jumping to resources
-func (r *Resource) securityGroups(row resource.Row) tea.Cmd {
+func (r *Resource) securityGroups(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 
 		client, err := r.context.NetworkV2()
@@ -48,7 +48,7 @@ func (r *Resource) securityGroups(row resource.Row) tea.Cmd {
 
 		pages, err := ports.List(client, ports.ListOpts{
 			DeviceID: row.ID,
-		}).AllPages(context.Background())
+		}).AllPages(ctx)
 		if err != nil {
 			return resource.ErrorMsg{
 				Err: fmt.Errorf("listing ports for server %q: %w", row.ID, err),
@@ -84,14 +84,14 @@ func (r *Resource) securityGroups(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.ComputeV2()
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
 
-		server, err := computeservers.Get(context.Background(), client, id).Extract()
+		server, err := computeservers.Get(ctx, client, id).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("getting server %q: %w", id, err),
@@ -105,18 +105,14 @@ func (r *Resource) show(id string) tea.Cmd {
 	}
 }
 
-func (r *Resource) volumes(row resource.Row) tea.Cmd {
+func (r *Resource) volumes(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.ComputeV2()
 		if err != nil {
 			return resource.ErrorMsg{Err: err}
 		}
 
-		server, err := computeservers.Get(
-			context.Background(),
-			client,
-			row.ID,
-		).Extract()
+		server, err := computeservers.Get(ctx, client, row.ID).Extract()
 		if err != nil {
 			return resource.ErrorMsg{
 				Err: fmt.Errorf("getting server %q: %w", row.ID, err),
@@ -139,7 +135,7 @@ func (r *Resource) volumes(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) start(row resource.Row) tea.Cmd {
+func (r *Resource) start(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		if err := validatePowerAction("start", row.Fields["status"]); err != nil {
 			return resource.ErrorMsg{Err: err}
@@ -150,11 +146,7 @@ func (r *Resource) start(row resource.Row) tea.Cmd {
 			return resource.ErrorMsg{Err: err}
 		}
 
-		err = computeservers.Start(
-			context.Background(),
-			client,
-			row.ID,
-		).ExtractErr()
+		err = computeservers.Start(ctx, client, row.ID).ExtractErr()
 		if err != nil {
 			return resource.ErrorMsg{
 				Err: fmt.Errorf("starting server %q: %w", row.ID, err),
@@ -165,7 +157,7 @@ func (r *Resource) start(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) stop(row resource.Row) tea.Cmd {
+func (r *Resource) stop(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		if err := validatePowerAction("stop", row.Fields["status"]); err != nil {
 			return resource.ErrorMsg{Err: err}
@@ -176,11 +168,7 @@ func (r *Resource) stop(row resource.Row) tea.Cmd {
 			return resource.ErrorMsg{Err: err}
 		}
 
-		err = computeservers.Stop(
-			context.Background(),
-			client,
-			row.ID,
-		).ExtractErr()
+		err = computeservers.Stop(ctx, client, row.ID).ExtractErr()
 		if err != nil {
 			return resource.ErrorMsg{
 				Err: fmt.Errorf("stopping server %q: %w", row.ID, err),
@@ -191,7 +179,7 @@ func (r *Resource) stop(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) reboot(row resource.Row, soft bool) tea.Cmd {
+func (r *Resource) reboot(ctx context.Context, row resource.Row, soft bool) tea.Cmd {
 	return func() tea.Msg {
 		if err := validatePowerAction("reboot", row.Fields["status"]); err != nil {
 			return resource.ErrorMsg{Err: err}
@@ -207,7 +195,7 @@ func (r *Resource) reboot(row resource.Row, soft bool) tea.Cmd {
 			rebootType = computeservers.HardReboot
 		}
 		err = computeservers.Reboot(
-			context.Background(),
+			ctx,
 			client,
 			row.ID,
 			computeservers.RebootOpts{
@@ -249,14 +237,14 @@ func validatePowerAction(action, status string) error {
 	)
 }
 
-func (r *Resource) log(id string) tea.Cmd {
+func (r *Resource) log(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.ComputeV2()
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
 
-		output, err := computeservers.ShowConsoleOutput(context.Background(), client, id, computeservers.ShowConsoleOutputOpts{}).Extract()
+		output, err := computeservers.ShowConsoleOutput(ctx, client, id, computeservers.ShowConsoleOutputOpts{}).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("getting console log for server %q: %w", id, err),
@@ -269,34 +257,6 @@ func (r *Resource) log(id string) tea.Cmd {
 		}
 	}
 }
-
-//func (r *Resource) actionLog(id string) tea.Cmd {
-//	return func() tea.Msg {
-//		client, err := r.context.ComputeV2()
-//		if err != nil {
-//			return resource.DetailsMsg{Err: err}
-//		}
-//
-//		pages, err := instanceactions.List(client, id, instanceactions.ListOpts{}).AllPages(context.Background())
-//		if err != nil {
-//			return resource.DetailsMsg{
-//				Err: fmt.Errorf("listing actions for server %q: %w", id, err),
-//			}
-//		}
-//
-//		actions, err := instanceactions.ExtractInstanceActions(pages)
-//		if err != nil {
-//			return resource.DetailsMsg{
-//				Err: fmt.Errorf("extracting actions for server %q: %w", id, err),
-//			}
-//		}
-//
-//		return resource.DetailsMsg{
-//			ID:      id,
-//			Content: actions,
-//		}
-//	}
-//}
 
 func (r *Resource) actionLogs(row resource.Row) tea.Cmd {
 	return func() tea.Msg {

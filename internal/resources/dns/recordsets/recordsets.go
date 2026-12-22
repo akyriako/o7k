@@ -100,10 +100,10 @@ func (r *Resource) List(ctx context.Context) ([]resource.Row, error) {
 	return rows, nil
 }
 
-func (r *Resource) Execute(command resource.Command, row resource.Row) tea.Cmd {
+func (r *Resource) Execute(ctx context.Context, command resource.Command, row resource.Row) tea.Cmd {
 	switch command.Key {
 	case "s":
-		return r.show(row.Fields["zone_id"], row.ID)
+		return r.show(ctx, row.Fields["zone_id"], row.ID)
 	case "shift-z":
 		return r.zone(row)
 	case "ctrl+n":

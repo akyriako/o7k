@@ -107,12 +107,6 @@ type UpdateInfo struct {
 func CheckForUpdate(ctx context.Context) (UpdateInfo, error) {
 	current := Version
 
-	//if current == defaultVersion {
-	//	return UpdateInfo{
-	//		CurrentVersion: current,
-	//	}, nil
-	//}
-
 	url := fmt.Sprintf("https://api.github.com/repos/%s/%s/releases/latest", githubOwner, githubRepo)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {

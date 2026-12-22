@@ -21,14 +21,14 @@ func (r *Resource) network(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.NetworkV2()
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
 
-		subnet, err := subnets.Get(context.Background(), client, id).Extract()
+		subnet, err := subnets.Get(ctx, client, id).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("getting subnet %q: %w", id, err),

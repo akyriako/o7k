@@ -10,17 +10,20 @@ import (
 )
 
 const (
-	defaultCacheTTL        = 300
-	defaultRefreshInterval = 30
+	defaultCacheTTL         = 300
+	defaultRefreshInterval  = 30
+	defaultRequestTimeout   = 30
+	defaultOperationTimeout = 60
 )
 
 type Config struct {
-	Cache      Cache   `yaml:"cache"`
-	Log        Log     `yaml:"log"`
-	Refresh    Refresh `yaml:"refresh"`
-	Skin       string  `yaml:"skin"`
-	SkinColors Skin    `yaml:"-"`
-	Terminal   *string `yaml:"terminal"`
+	Cache      Cache    `yaml:"cache"`
+	Log        Log      `yaml:"log"`
+	Refresh    Refresh  `yaml:"refresh"`
+	Timeouts   Timeouts `yaml:"timeouts"`
+	Skin       string   `yaml:"skin"`
+	SkinColors Skin     `yaml:"-"`
+	Terminal   *string  `yaml:"terminal"`
 }
 
 type Cache struct {
@@ -37,6 +40,11 @@ type Log struct {
 type Refresh struct {
 	Interval      int  `yaml:"interval"`
 	ShowTimestamp bool `yaml:"show_timestamp"`
+}
+
+type Timeouts struct {
+	Request   int `yaml:"request"`
+	Operation int `yaml:"operation"`
 }
 
 func Default() Config {
@@ -59,6 +67,10 @@ func Default() Config {
 		},
 		Refresh: Refresh{
 			Interval: defaultRefreshInterval,
+		},
+		Timeouts: Timeouts{
+			Request:   defaultRequestTimeout,
+			Operation: defaultOperationTimeout,
 		},
 	}
 }
@@ -99,6 +111,14 @@ func Load() (Config, error) {
 
 	if cfg.Refresh.Interval <= 0 {
 		cfg.Refresh.Interval = defaultRefreshInterval
+	}
+
+	if cfg.Timeouts.Request <= 0 {
+		cfg.Timeouts.Request = defaultRequestTimeout
+	}
+
+	if cfg.Timeouts.Operation <= 0 {
+		cfg.Timeouts.Operation = defaultOperationTimeout
 	}
 
 	if cfg.Skin == "" {

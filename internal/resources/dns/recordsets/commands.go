@@ -21,14 +21,14 @@ func (r *Resource) zone(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) show(zoneID, rrsetID string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, zoneID, rrsetID string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.DNSV2()
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
 
-		recordset, err := dnsrecordsets.Get(context.Background(), client, zoneID, rrsetID).Extract()
+		recordset, err := dnsrecordsets.Get(ctx, client, zoneID, rrsetID).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("getting dns recordset %q: %w", rrsetID, err),

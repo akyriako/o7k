@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"time"
 
 	"github.com/gophercloud/gophercloud/v2"
 	"github.com/gophercloud/gophercloud/v2/openstack/config"
@@ -40,8 +41,8 @@ func EnvCloud() (Cloud, bool) {
 }
 
 // ConnectFromEnv authenticates using the OS_* environment variables.
-func (c *Context) ConnectFromEnv(ctx context.Context) error {
-	provider, err := config.NewProviderClient(ctx, envAuthOptions())
+func (c *Context) ConnectFromEnv(ctx context.Context, timeout time.Duration) error {
+	provider, err := config.NewProviderClient(ctx, envAuthOptions(), config.WithHTTPClient(*newHttpClient(nil, timeout)))
 	if err != nil {
 		return fmt.Errorf("authenticating cloud %q: %w", c.Cloud, err)
 	}

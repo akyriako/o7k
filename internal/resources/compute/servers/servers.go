@@ -165,31 +165,30 @@ func serverAddresses(addresses map[string]any) string {
 	return strings.Join(values, ", ")
 }
 
-func (r *Resource) Execute(command resource.Command, row resource.Row) tea.Cmd {
+func (r *Resource) Execute(ctx context.Context, command resource.Command, row resource.Row) tea.Cmd {
 	switch command.Key {
 	case "s":
-		return r.show(row.ID)
+		return r.show(ctx, row.ID)
 	case "shift-i":
 		return r.image(row)
 	case "shift-f":
 		return r.flavor(row)
 	case "shift-g":
-		return r.securityGroups(row)
+		return r.securityGroups(ctx, row)
 	case "shift-v":
-		return r.volumes(row)
+		return r.volumes(ctx, row)
 	case "ctrl+s":
-		return r.start(row)
+		return r.start(ctx, row)
 	case "ctrl+t":
-		return r.stop(row)
+		return r.stop(ctx, row)
 	case "ctrl+r":
-		return r.reboot(row, true)
+		return r.reboot(ctx, row, true)
 	case "ctrl+h":
-		return r.reboot(row, false)
+		return r.reboot(ctx, row, false)
 	case "l":
-		return r.log(row.ID)
+		return r.log(ctx, row.ID)
 	case "shift-a":
 		return r.actionLogs(row)
-
 	}
 
 	return nil

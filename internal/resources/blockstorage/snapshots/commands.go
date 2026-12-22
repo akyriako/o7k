@@ -21,14 +21,14 @@ func (r *Resource) volume(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.BlockStorageV3()
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
 
-		snapshot, err := snapshots.Get(context.Background(), client, id).Extract()
+		snapshot, err := snapshots.Get(ctx, client, id).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("getting volume snapshot %q: %w", id, err),

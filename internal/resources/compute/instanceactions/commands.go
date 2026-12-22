@@ -9,7 +9,7 @@ import (
 	computeactions "github.com/gophercloud/gophercloud/v2/openstack/compute/v2/instanceactions"
 )
 
-func (r *Resource) show(row resource.Row) tea.Cmd {
+func (r *Resource) show(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.ComputeV2()
 		if err != nil {
@@ -17,7 +17,7 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 		}
 
 		action, err := computeactions.Get(
-			context.Background(),
+			ctx,
 			client,
 			row.Fields["server_id"],
 			row.ID,

@@ -9,7 +9,7 @@ import (
 	"github.com/gophercloud/gophercloud/v2/openstack/orchestration/v1/stackevents"
 )
 
-func (r *Resource) show(row resource.Row) tea.Cmd {
+func (r *Resource) show(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.OrchestrationV1()
 		if err != nil {
@@ -20,7 +20,7 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 		stackID := row.Fields["stack_id"]
 		resourceName := row.Fields["resource"]
 
-		event, err := stackevents.Get(context.Background(), client, stackName, stackID, resourceName, row.ID).Extract()
+		event, err := stackevents.Get(ctx, client, stackName, stackID, resourceName, row.ID).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("getting stack event %q: %w", row.ID, err),
@@ -34,10 +34,10 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) reason(row resource.Row) tea.Cmd {
+func (r *Resource) reason(ctx context.Context, row resource.Row) tea.Cmd {
 	reason := row.Fields["reason"]
 	if len(reason) < ReasonColumnLength {
-		return r.show(row)
+		return r.show(ctx, row)
 	}
 
 	return func() tea.Msg {

@@ -8,7 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.DBV1()
 		if err != nil {
@@ -20,7 +20,7 @@ func (r *Resource) show(id string) tea.Cmd {
 		}
 
 		_, err = client.Get(
-			context.Background(),
+			ctx,
 			client.ServiceURL("backups", id),
 			&result,
 			nil,

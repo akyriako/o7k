@@ -68,11 +68,11 @@ func (r *Resource) create() tea.Cmd {
 	}
 }
 
-func (r *Resource) Submit(formID string, values resource.FormValues) tea.Cmd {
+func (r *Resource) Submit(ctx context.Context, formID string, values resource.FormValues) tea.Cmd {
 	return func() tea.Msg {
 		switch formID {
 		case "create":
-			return r.submitCreate(values)
+			return r.submitCreate(ctx, values)
 
 		default:
 			return resource.ErrorMsg{
@@ -82,7 +82,7 @@ func (r *Resource) Submit(formID string, values resource.FormValues) tea.Cmd {
 	}
 }
 
-func (r *Resource) submitCreate(values resource.FormValues) tea.Msg {
+func (r *Resource) submitCreate(ctx context.Context, values resource.FormValues) tea.Msg {
 	opts := barbicansecrets.CreateOpts{
 		Name:                   values.GetString("name"),
 		SecretType:             barbicansecrets.SecretType(values.GetString("secret_type")),
@@ -118,7 +118,7 @@ func (r *Resource) submitCreate(values resource.FormValues) tea.Msg {
 	}
 
 	result := barbicansecrets.Create(
-		context.Background(),
+		ctx,
 		client,
 		opts,
 	)

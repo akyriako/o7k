@@ -3,6 +3,7 @@ package contexts
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/akyriako/o7k/internal/openstack"
 	"github.com/akyriako/o7k/internal/resource"
@@ -11,10 +12,11 @@ import (
 
 type Resource struct {
 	cloudsPaths []string
+	timeout     time.Duration
 }
 
-func New(cloudsPaths []string) *Resource {
-	return &Resource{cloudsPaths: cloudsPaths}
+func New(cloudsPaths []string, timeout time.Duration) *Resource {
+	return &Resource{cloudsPaths: cloudsPaths, timeout: timeout}
 }
 
 func (r *Resource) Kind() string {
@@ -83,10 +85,10 @@ func (r *Resource) List(_ context.Context) ([]resource.Row, error) {
 	return rows, nil
 }
 
-func (r *Resource) Execute(command resource.Command, row resource.Row) tea.Cmd {
+func (r *Resource) Execute(ctx context.Context, command resource.Command, row resource.Row) tea.Cmd {
 	switch command.Key {
 	case "a":
-		return r.activate(row)
+		return r.activate(ctx, row)
 	}
 
 	return nil

@@ -9,14 +9,14 @@ import (
 	manilasharenetworks "github.com/gophercloud/gophercloud/v2/openstack/sharedfilesystems/v2/sharenetworks"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.SharedFileSystemV2()
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
 
-		network, err := manilasharenetworks.Get(context.Background(), client, id).Extract()
+		network, err := manilasharenetworks.Get(ctx, client, id).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("getting share network %q: %w", id, err),
@@ -34,12 +34,6 @@ func (r *Resource) network(row resource.Row) tea.Cmd {
 	networkID := row.Fields["neutron_net_id"]
 
 	return func() tea.Msg {
-		//if networkID == "" {
-		//	return resource.ErrorMsg{
-		//		Err: fmt.Errorf("share network %q has no neutron network", row.ID),
-		//	}
-		//}
-
 		return resource.NavigateFilteredMsg{
 			Resource: "networks",
 			Field:    "id",
@@ -52,12 +46,6 @@ func (r *Resource) subnet(row resource.Row) tea.Cmd {
 	subnetID := row.Fields["neutron_subnet_id"]
 
 	return func() tea.Msg {
-		//if subnetID == "" {
-		//	return resource.ErrorMsg{
-		//		Err: fmt.Errorf("share network %q has no neutron subnet", row.ID),
-		//	}
-		//}
-
 		return resource.NavigateFilteredMsg{
 			Resource: "subnets",
 			Field:    "id",

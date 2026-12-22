@@ -9,14 +9,14 @@ import (
 	computeflavors "github.com/gophercloud/gophercloud/v2/openstack/compute/v2/flavors"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.ComputeV2()
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
 
-		flavor, err := computeflavors.Get(context.Background(), client, id).Extract()
+		flavor, err := computeflavors.Get(ctx, client, id).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("getting flavor %q: %w", id, err),

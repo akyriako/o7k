@@ -35,7 +35,7 @@ type Resource interface {
 	Columns() []Column
 	Commands() []Command
 	List(ctx context.Context) ([]Row, error)
-	Execute(command Command, row Row) tea.Cmd
+	Execute(ctx context.Context, command Command, row Row) tea.Cmd
 }
 
 type scopeContextKey struct{}

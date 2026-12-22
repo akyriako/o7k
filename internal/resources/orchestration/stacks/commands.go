@@ -12,7 +12,7 @@ import (
 	orchestrationstacks "github.com/gophercloud/gophercloud/v2/openstack/orchestration/v1/stacks"
 )
 
-func (r *Resource) show(row resource.Row) tea.Cmd {
+func (r *Resource) show(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.OrchestrationV1()
 		if err != nil {
@@ -20,7 +20,7 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 		}
 
 		stack, err := orchestrationstacks.Get(
-			context.Background(),
+			ctx,
 			client,
 			row.Fields["name"],
 			row.ID,
@@ -62,14 +62,14 @@ func (r *Resource) events(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) deployments(row resource.Row) tea.Cmd {
+func (r *Resource) deployments(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.OrchestrationV1()
 		if err != nil {
 			return resource.ErrorMsg{Err: err}
 		}
 
-		pages, err := stackresources.List(client, row.Fields["name"], row.ID, &stackresources.ListOpts{Depth: 99}).AllPages(context.Background())
+		pages, err := stackresources.List(client, row.Fields["name"], row.ID, &stackresources.ListOpts{Depth: 99}).AllPages(ctx)
 		if err != nil {
 			return resource.ErrorMsg{Err: fmt.Errorf("listing stack resources: %w", err)}
 		}
@@ -94,7 +94,7 @@ func (r *Resource) deployments(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) environment(row resource.Row) tea.Cmd {
+func (r *Resource) environment(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.OrchestrationV1()
 		if err != nil {
@@ -102,7 +102,7 @@ func (r *Resource) environment(row resource.Row) tea.Cmd {
 		}
 
 		var environment map[string]any
-		_, err = client.Get(context.Background(), client.ServiceURL("stacks", row.Fields["name"], row.ID, "environment"), &environment, nil)
+		_, err = client.Get(ctx, client.ServiceURL("stacks", row.Fields["name"], row.ID, "environment"), &environment, nil)
 		if err != nil {
 			return resource.DetailsMsg{Err: fmt.Errorf("getting stack environment %q: %w", row.ID, err)}
 		}

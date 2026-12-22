@@ -43,7 +43,7 @@ func (r *Resource) nodeGroups(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.ContainerInfraV1()
 		if err != nil {
@@ -51,7 +51,7 @@ func (r *Resource) show(id string) tea.Cmd {
 		}
 
 		cluster, err := clusters.Get(
-			context.Background(),
+			ctx,
 			client,
 			id,
 		).Extract()
@@ -67,9 +67,9 @@ func (r *Resource) show(id string) tea.Cmd {
 		}
 	}
 }
-func (r *Resource) kubeconfig(id string) tea.Cmd {
+func (r *Resource) kubeconfig(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
-		data, err := r.getKubeconfigData(context.Background(), id)
+		data, err := r.getKubeconfigData(ctx, id)
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
@@ -181,9 +181,9 @@ users:
 	return []byte(data), nil
 }
 
-func (r *Resource) getKubeconfig(row resource.Row) tea.Cmd {
+func (r *Resource) getKubeconfig(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
-		data, err := r.getKubeconfigData(context.Background(), row.ID)
+		data, err := r.getKubeconfigData(ctx, row.ID)
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
@@ -220,9 +220,9 @@ func (r *Resource) getKubeconfig(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) k9s(row resource.Row) tea.Cmd {
+func (r *Resource) k9s(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
-		data, err := r.getKubeconfigData(context.Background(), row.ID)
+		data, err := r.getKubeconfigData(ctx, row.ID)
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
