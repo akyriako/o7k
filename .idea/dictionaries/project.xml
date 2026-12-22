@@ -2,11 +2,13 @@
   <dictionary name="project">
     <words>
       <w>blockstorage</w>
+      <w>clustertemplates</w>
       <w>instanceactions</w>
       <w>keypairs</w>
       <w>loadbalancer</w>
       <w>microversion</w>
       <w>microversions</w>
+      <w>nodegroups</w>
       <w>recordsets</w>
       <w>securitygroups</w>
       <w>snat</w>

@@ -10,7 +10,7 @@ import (
 	volumeservices "github.com/gophercloud/gophercloud/v2/openstack/blockstorage/v3/services"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.BlockStorageV3()
 		if err != nil {
@@ -20,7 +20,7 @@ func (r *Resource) show(id string) tea.Cmd {
 		pages, err := volumeservices.List(
 			client,
 			volumeservices.ListOpts{},
-		).AllPages(context.Background())
+		).AllPages(ctx)
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("listing volume services: %w", err),

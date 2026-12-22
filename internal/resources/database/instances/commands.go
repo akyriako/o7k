@@ -10,7 +10,7 @@ import (
 	dbinstances "github.com/gophercloud/gophercloud/v2/openstack/db/v1/instances"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.DBV1()
 		if err != nil {
@@ -18,7 +18,7 @@ func (r *Resource) show(id string) tea.Cmd {
 		}
 
 		instance, err := dbinstances.Get(
-			context.Background(),
+			ctx,
 			client,
 			id,
 		).Extract()
@@ -45,7 +45,7 @@ func (r *Resource) flavor(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) restart(row resource.Row) tea.Cmd {
+func (r *Resource) restart(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		if !strings.EqualFold(row.Fields["status"], "ACTIVE") {
 			return resource.ErrorMsg{
@@ -61,7 +61,7 @@ func (r *Resource) restart(row resource.Row) tea.Cmd {
 			return resource.ErrorMsg{Err: err}
 		}
 
-		err = dbinstances.Restart(context.Background(), client, row.ID).ExtractErr()
+		err = dbinstances.Restart(ctx, client, row.ID).ExtractErr()
 		if err != nil {
 			return resource.ErrorMsg{
 				Err: fmt.Errorf("restarting database instance %q: %w", row.ID, err),

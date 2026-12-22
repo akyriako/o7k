@@ -9,7 +9,7 @@ import (
 	"github.com/gophercloud/gophercloud/v2/openstack/containerinfra/v1/clustertemplates"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.ContainerInfraV1()
 		if err != nil {
@@ -17,7 +17,7 @@ func (r *Resource) show(id string) tea.Cmd {
 		}
 
 		template, err := clustertemplates.Get(
-			context.Background(),
+			ctx,
 			client,
 			id,
 		).Extract()

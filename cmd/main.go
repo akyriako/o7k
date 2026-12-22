@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/akyriako/o7k/internal/config"
 	"github.com/akyriako/o7k/internal/logging"
@@ -98,13 +101,17 @@ var (
 )
 
 func main() {
-	if err := run(); err != nil {
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	if err := run(ctx); err != nil {
 		fmt.Fprintln(stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
+func run(ctx context.Context) error {
 	var err error
 
 	cfg, err = config.Load()
@@ -166,7 +173,7 @@ func run() error {
 		}
 	}
 
-	if err := registry.Register(contexts.New(cloudsPaths)); err != nil {
+	if err := registry.Register(contexts.New(cloudsPaths, time.Duration(cfg.Timeouts.Request)*time.Second)); err != nil {
 		return fmt.Errorf("error registering contexts resource: %w", err)
 	}
 
@@ -204,7 +211,7 @@ func run() error {
 	}
 
 	ver := info.GetVersion()
-	update, err := version.CheckForUpdate(context.Background())
+	update, err := version.CheckForUpdate(ctx)
 	if err != nil {
 		logger.Error("error checking for updates", "error", err)
 	} else {
@@ -216,8 +223,8 @@ func run() error {
 		}
 	}
 
-	m := ui.New(registry, &openstackContext, pluginHost, ver, cfg)
-	p := tea.NewProgram(&m, tea.WithAltScreen())
+	m := ui.New(ctx, registry, &openstackContext, pluginHost, ver, cfg)
+	p := tea.NewProgram(&m, tea.WithAltScreen(), tea.WithContext(ctx))
 
 	if _, err := p.Run(); err != nil {
 		return fmt.Errorf("error running o7k: %w", err)

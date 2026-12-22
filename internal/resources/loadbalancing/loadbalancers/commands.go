@@ -9,7 +9,7 @@ import (
 	"github.com/gophercloud/gophercloud/v2/openstack/loadbalancer/v2/loadbalancers"
 )
 
-func (r *Resource) show(row resource.Row) tea.Cmd {
+func (r *Resource) show(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.LoadBalancerV2()
 		if err != nil {
@@ -17,7 +17,7 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 		}
 
 		loadbalancer, err := loadbalancers.Get(
-			context.Background(),
+			ctx,
 			client,
 			row.ID,
 		).Extract()

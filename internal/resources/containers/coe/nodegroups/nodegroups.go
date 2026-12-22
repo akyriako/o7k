@@ -104,20 +104,20 @@ func (r *Resource) List(ctx context.Context) ([]resource.Row, error) {
 	return rows, nil
 }
 
-func (r *Resource) Execute(command resource.Command, row resource.Row) tea.Cmd {
+func (r *Resource) Execute(ctx context.Context, command resource.Command, row resource.Row) tea.Cmd {
 	switch command.Key {
 	case "s":
-		return r.show(row)
+		return r.show(ctx, row)
 	case "shift-f":
 		return r.flavor(row)
 	case "shift-i":
 		return r.image(row)
 	case "shift-s":
-		return r.servers(row)
+		return r.servers(ctx, row)
 	case "ctrl+u":
-		return r.scale(row, 1)
+		return r.scale(ctx, row, 1)
 	case "ctrl+d":
-		return r.scale(row, -1)
+		return r.scale(ctx, row, -1)
 	}
 
 	return nil

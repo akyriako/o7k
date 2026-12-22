@@ -29,6 +29,9 @@ import (
 const refreshInterval = 30 * time.Second
 
 type Model struct {
+	ctx     context.Context
+	timeout time.Duration
+
 	version  string
 	skin     config.Skin
 	terminal *string
@@ -37,8 +40,6 @@ type Model struct {
 	resource     resource.Resource
 	resourceRows []resource.Row
 	visibleRows  []resource.Row
-
-	searchQuery string
 
 	table        table.Model
 	tableXOffset int
@@ -90,8 +91,9 @@ type Model struct {
 	command        textinput.Model
 	pendingCommand *pendingCommand
 
-	searchMode bool
-	search     textinput.Model
+	searchMode  bool
+	searchQuery string
+	search      textinput.Model
 
 	formMode       bool
 	form           *huh.Form
@@ -101,17 +103,22 @@ type Model struct {
 	formFields     []huh.Field
 }
 
-func New(registry *resource.Registry, openstackContext *openstack.Context, pluginHost *plugins.Host, version string, cfg config.Config) Model {
+func New(ctx context.Context, registry *resource.Registry, openstackContext *openstack.Context, pluginHost *plugins.Host, version string, cfg config.Config) Model {
 	initStyles(cfg.SkinColors)
 
 	r, ok := registry.Get("contexts")
 	if !ok {
 		return Model{
-			version:    version,
-			registry:   registry,
+			ctx:     ctx,
+			timeout: time.Duration(cfg.Timeouts.Operation) * time.Second,
+
+			version:  version,
+			registry: registry,
+
 			context:    openstackContext,
 			pluginHost: pluginHost,
-			err:        fmt.Errorf("contexts resource not registered"),
+
+			err: fmt.Errorf("contexts resource not registered"),
 		}
 	}
 
@@ -167,6 +174,9 @@ func New(registry *resource.Registry, openstackContext *openstack.Context, plugi
 	ttc := time.Duration(cfg.Cache.CleanupInterval) * time.Second
 
 	m := Model{
+		ctx:     ctx,
+		timeout: time.Duration(cfg.Timeouts.Operation) * time.Second,
+
 		version:  version,
 		skin:     cfg.SkinColors,
 		terminal: cfg.Terminal,
@@ -327,7 +337,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tea.Batch(
 			m.spinner.Tick,
 			tea.Sequence(
-				submitter.Submit(msg.ID, msg.Values),
+				m.commandWithTimeout(func(ctx context.Context) tea.Cmd {
+					return submitter.Submit(ctx, msg.ID, msg.Values)
+				}),
 				func() tea.Msg {
 					return resource.CommandCompletedMsg{
 						LoadID: loadID,

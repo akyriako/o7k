@@ -9,7 +9,7 @@ import (
 	identityprojects "github.com/gophercloud/gophercloud/v2/openstack/identity/v3/projects"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.IdentityV3()
 		if err != nil {
@@ -17,7 +17,7 @@ func (r *Resource) show(id string) tea.Cmd {
 		}
 
 		project, err := identityprojects.Get(
-			context.Background(),
+			ctx,
 			client,
 			id,
 		).Extract()

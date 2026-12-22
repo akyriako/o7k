@@ -92,20 +92,20 @@ func (r *Resource) Commands() []resource.Command {
 	}
 }
 
-func (r *Resource) Execute(command resource.Command, row resource.Row) tea.Cmd {
+func (r *Resource) Execute(ctx context.Context, command resource.Command, row resource.Row) tea.Cmd {
 	switch command.Key {
 	case "s":
-		return r.show(row.ID)
+		return r.show(ctx, row.ID)
 	case "shift-t":
 		return r.clusterTemplate(row)
 	case "shift-n":
 		return r.nodeGroups(row)
 	case "k":
-		return r.kubeconfig(row.ID)
+		return r.kubeconfig(ctx, row.ID)
 	case "ctrl+k":
-		return r.getKubeconfig(row)
+		return r.getKubeconfig(ctx, row)
 	case "9":
-		return r.k9s(row)
+		return r.k9s(ctx, row)
 	}
 
 	return nil

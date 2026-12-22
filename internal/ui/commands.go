@@ -168,7 +168,11 @@ func (m *Model) runResourceCommand(
 	}
 
 	loadID := m.loadID
-	cmd := m.resource.Execute(command, row)
+
+	r := m.resource
+	cmd := m.commandWithTimeout(func(ctx context.Context) tea.Cmd {
+		return r.Execute(ctx, command, row)
+	})
 
 	return tea.Batch(
 		m.spinner.Tick,
@@ -181,6 +185,20 @@ func (m *Model) runResourceCommand(
 			},
 		),
 	)
+}
+
+func (m Model) commandWithTimeout(execute func(ctx context.Context) tea.Cmd) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(m.ctx, m.timeout)
+		defer cancel()
+
+		cmd := execute(ctx)
+		if cmd == nil {
+			return nil
+		}
+
+		return cmd()
+	}
 }
 
 func (m *Model) switchResource(name string, scope resourceScope) tea.Cmd {
@@ -412,7 +430,9 @@ func (m Model) loadResource(force bool) tea.Cmd {
 			}
 		}
 
-		ctx := context.Background()
+		ctx, cancel := context.WithTimeout(m.ctx, m.timeout)
+		defer cancel()
+
 		if m.scope != nil {
 			ctx = resource.WithScope(ctx, m.scope)
 		}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/gophercloud/gophercloud/v2"
 	ops "github.com/gophercloud/gophercloud/v2/openstack"
@@ -26,7 +27,7 @@ type Context struct {
 	serviceClients sync.Map
 }
 
-func (c *Context) Connect(ctx context.Context, cloudsPath string) error {
+func (c *Context) Connect(ctx context.Context, cloudsPath string, timeout time.Duration) error {
 	authOpts, _, tlsConfig, err := clouds.Parse(
 		clouds.WithLocations(cloudsPath),
 		clouds.WithCloudName(c.Cloud),
@@ -37,7 +38,7 @@ func (c *Context) Connect(ctx context.Context, cloudsPath string) error {
 
 	authOpts.AllowReauth = true
 
-	provider, err := config.NewProviderClient(ctx, authOpts, config.WithTLSConfig(tlsConfig))
+	provider, err := config.NewProviderClient(ctx, authOpts, config.WithHTTPClient(*newHttpClient(tlsConfig, timeout)))
 	if err != nil {
 		return fmt.Errorf("authenticating cloud %q: %w", c.Cloud, err)
 	}

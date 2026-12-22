@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/akyriako/o7k/internal/openstack"
 )
@@ -28,7 +29,7 @@ func TestListWithoutEnvironment(t *testing.T) {
 
 	path := writeCloudsFile(t, "prod")
 
-	rows, err := New([]string{path}).List(context.Background())
+	rows, err := New([]string{path}, 30*time.Second).List(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +46,7 @@ func TestListWithoutEnvironment(t *testing.T) {
 func TestListAppendsEnvironmentLast(t *testing.T) {
 	t.Setenv("OS_AUTH_URL", "https://keystone.example.com/v3")
 
-	rows, err := New([]string{writeCloudsFile(t, "prod")}).List(context.Background())
+	rows, err := New([]string{writeCloudsFile(t, "prod")}, 30*time.Second).List(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +65,7 @@ func TestListSkipsEnvironmentOnNameCollision(t *testing.T) {
 
 	path := writeCloudsFile(t, openstack.EnvCloudName)
 
-	rows, err := New([]string{path}).List(context.Background())
+	rows, err := New([]string{path}, 30*time.Second).List(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +82,7 @@ func TestListSkipsEnvironmentOnNameCollision(t *testing.T) {
 func TestListEnvironmentOnly(t *testing.T) {
 	t.Setenv("OS_AUTH_URL", "https://keystone.example.com/v3")
 
-	rows, err := New(nil).List(context.Background())
+	rows, err := New(nil, 30*time.Second).List(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}

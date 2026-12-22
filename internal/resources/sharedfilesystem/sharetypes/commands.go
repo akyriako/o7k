@@ -9,14 +9,14 @@ import (
 	manilasharetypes "github.com/gophercloud/gophercloud/v2/openstack/sharedfilesystems/v2/sharetypes"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.SharedFileSystemV2()
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
 
-		shareType, err := manilasharetypes.Get(context.Background(), client, id).Extract()
+		shareType, err := manilasharetypes.Get(ctx, client, id).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("getting share type %q: %w", id, err),

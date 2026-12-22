@@ -8,7 +8,7 @@ import (
 	barbicanorders "github.com/gophercloud/gophercloud/v2/openstack/keymanager/v1/orders"
 )
 
-func (r *Resource) show(row resource.Row) tea.Cmd {
+func (r *Resource) show(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.KeyManagerV1()
 		if err != nil {
@@ -19,7 +19,7 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 		}
 
 		item, err := barbicanorders.Get(
-			context.Background(),
+			ctx,
 			client,
 			row.ID,
 		).Extract()

@@ -10,7 +10,7 @@ import (
 	"github.com/dc9-dev/promptveil"
 )
 
-func (r *Resource) show(row resource.Row) tea.Cmd {
+func (r *Resource) show(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.OrchestrationV1()
 		if err != nil {
@@ -21,7 +21,7 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 			Deployment Deployment `json:"software_deployment"`
 		}
 
-		_, err = client.Get(context.Background(), client.ServiceURL("software_deployments", row.ID), &result, nil)
+		_, err = client.Get(ctx, client.ServiceURL("software_deployments", row.ID), &result, nil)
 		if err != nil {
 			return resource.DetailsMsg{Err: fmt.Errorf("getting software deployment %q: %w", row.ID, err)}
 		}
@@ -33,7 +33,7 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) outputs(row resource.Row) tea.Cmd {
+func (r *Resource) outputs(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.OrchestrationV1()
 		if err != nil {
@@ -46,7 +46,7 @@ func (r *Resource) outputs(row resource.Row) tea.Cmd {
 			} `json:"software_deployment"`
 		}
 
-		_, err = client.Get(context.Background(), client.ServiceURL("software_deployments", row.ID), &result, nil)
+		_, err = client.Get(ctx, client.ServiceURL("software_deployments", row.ID), &result, nil)
 		if err != nil {
 			return resource.DetailsMsg{Err: fmt.Errorf("getting software deployment outputs %q: %w", row.ID, err)}
 		}
@@ -69,7 +69,7 @@ func (r *Resource) outputs(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) config(row resource.Row) tea.Cmd {
+func (r *Resource) config(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.OrchestrationV1()
 		if err != nil {
@@ -82,7 +82,7 @@ func (r *Resource) config(row resource.Row) tea.Cmd {
 			} `json:"software_deployment"`
 		}
 
-		_, err = client.Get(context.Background(), client.ServiceURL("software_deployments", row.ID), &deployment, nil)
+		_, err = client.Get(ctx, client.ServiceURL("software_deployments", row.ID), &deployment, nil)
 		if err != nil {
 			return resource.DetailsMsg{Err: fmt.Errorf("getting software deployment %q: %w", row.ID, err)}
 		}
@@ -96,7 +96,7 @@ func (r *Resource) config(row resource.Row) tea.Cmd {
 			SoftwareConfig map[string]any `json:"software_config"`
 		}
 
-		_, err = client.Get(context.Background(), client.ServiceURL("software_configs", configID), &result, nil)
+		_, err = client.Get(ctx, client.ServiceURL("software_configs", configID), &result, nil)
 		if err != nil {
 			return resource.DetailsMsg{Err: fmt.Errorf("getting software config %q: %w", configID, err)}
 		}

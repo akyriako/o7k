@@ -11,7 +11,7 @@ import (
 	"github.com/gophercloud/gophercloud/v2/openstack/containerinfra/v1/nodegroups"
 )
 
-func (r *Resource) show(row resource.Row) tea.Cmd {
+func (r *Resource) show(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.ContainerInfraV1()
 		if err != nil {
@@ -26,7 +26,7 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 		}
 
 		group, err := nodegroups.Get(
-			context.Background(),
+			ctx,
 			client,
 			clusterID,
 			row.ID,
@@ -64,7 +64,7 @@ func (r *Resource) image(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) servers(row resource.Row) tea.Cmd {
+func (r *Resource) servers(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.ContainerInfraV1()
 		if err != nil {
@@ -73,14 +73,14 @@ func (r *Resource) servers(row resource.Row) tea.Cmd {
 
 		clusterID := row.Fields["cluster_id"]
 
-		cluster, err := clusters.Get(context.Background(), client, clusterID).Extract()
+		cluster, err := clusters.Get(ctx, client, clusterID).Extract()
 		if err != nil {
 			return resource.ErrorMsg{
 				Err: fmt.Errorf("getting cluster %q: %w", clusterID, err),
 			}
 		}
 
-		result := clustertemplates.Get(context.Background(), client, cluster.ClusterTemplateID)
+		result := clustertemplates.Get(ctx, client, cluster.ClusterTemplateID)
 
 		if result.Err != nil {
 			return resource.ErrorMsg{
@@ -152,7 +152,7 @@ func (r *Resource) servers(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) scale(row resource.Row, delta int) tea.Cmd {
+func (r *Resource) scale(ctx context.Context, row resource.Row, delta int) tea.Cmd {
 	return func() tea.Msg {
 		clusterID := row.Fields["cluster_id"]
 		if clusterID == "" {
@@ -167,7 +167,7 @@ func (r *Resource) scale(row resource.Row, delta int) tea.Cmd {
 		}
 
 		cluster, err := clusters.Get(
-			context.Background(),
+			ctx,
 			client,
 			clusterID,
 		).Extract()
@@ -197,7 +197,7 @@ func (r *Resource) scale(row resource.Row, delta int) tea.Cmd {
 			}
 		}
 
-		nodeGroup, err := nodegroups.Get(context.Background(), client, clusterID, row.ID).Extract()
+		nodeGroup, err := nodegroups.Get(ctx, client, clusterID, row.ID).Extract()
 		if err != nil {
 			return resource.ErrorMsg{
 				Err: fmt.Errorf("getting node group %q: %w", row.ID, err),
@@ -232,7 +232,7 @@ func (r *Resource) scale(row resource.Row, delta int) tea.Cmd {
 			}
 		}
 
-		err = clusters.Resize(context.Background(), client, clusterID, clusters.ResizeOpts{
+		err = clusters.Resize(ctx, client, clusterID, clusters.ResizeOpts{
 			NodeCount: &nodeCount,
 			NodeGroup: row.ID,
 		}).Err

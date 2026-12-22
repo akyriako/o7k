@@ -201,13 +201,13 @@ func (r *Resource) edit(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) Submit(formID string, values resource.FormValues) tea.Cmd {
+func (r *Resource) Submit(ctx context.Context, formID string, values resource.FormValues) tea.Cmd {
 	return func() tea.Msg {
 		switch formID {
 		case "create":
-			return r.submitCreate(values)
+			return r.submitCreate(ctx, values)
 		case "edit":
-			return r.submitEdit(values)
+			return r.submitEdit(ctx, values)
 		default:
 			return resource.ErrorMsg{
 				Err: fmt.Errorf("unsupported form %q", formID),
@@ -216,7 +216,7 @@ func (r *Resource) Submit(formID string, values resource.FormValues) tea.Cmd {
 	}
 }
 
-func (r *Resource) submitCreate(values resource.FormValues) tea.Msg {
+func (r *Resource) submitCreate(ctx context.Context, values resource.FormValues) tea.Msg {
 	zoneID := values.GetString("zone_id")
 
 	opts := dnsrecordsets.CreateOpts{
@@ -266,7 +266,7 @@ func (r *Resource) submitCreate(values resource.FormValues) tea.Msg {
 	}
 
 	zone, err := dnszones.Get(
-		context.Background(),
+		ctx,
 		client,
 		zoneID,
 	).Extract()
@@ -287,7 +287,7 @@ func (r *Resource) submitCreate(values resource.FormValues) tea.Msg {
 	}
 
 	_, err = dnsrecordsets.Create(
-		context.Background(),
+		ctx,
 		client,
 		zoneID,
 		opts,
@@ -304,7 +304,7 @@ func (r *Resource) submitCreate(values resource.FormValues) tea.Msg {
 	}
 }
 
-func (r *Resource) submitEdit(values resource.FormValues) tea.Msg {
+func (r *Resource) submitEdit(ctx context.Context, values resource.FormValues) tea.Msg {
 	zoneID := values.GetString("zone_id")
 	recordsetID := values.GetString("recordset_id")
 
@@ -349,7 +349,7 @@ func (r *Resource) submitEdit(values resource.FormValues) tea.Msg {
 	}
 
 	_, err = dnsrecordsets.Update(
-		context.Background(),
+		ctx,
 		client,
 		zoneID,
 		recordsetID,

@@ -19,7 +19,7 @@ func (r *Resource) l7Policies(row resource.Row) tea.Cmd {
 	}
 }
 
-func (r *Resource) show(row resource.Row) tea.Cmd {
+func (r *Resource) show(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.LoadBalancerV2()
 		if err != nil {
@@ -27,7 +27,7 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 		}
 
 		listener, err := listeners.Get(
-			context.Background(),
+			ctx,
 			client,
 			row.ID,
 		).Extract()
@@ -45,14 +45,6 @@ func (r *Resource) show(row resource.Row) tea.Cmd {
 }
 
 func (r *Resource) pools(row resource.Row) tea.Cmd {
-	//return func() tea.Msg {
-	//	return resource.NavigateScopedMsg{
-	//		Resource: "pools",
-	//		Scope: map[string]string{
-	//			"loadbalancer_id": row.Fields["default_pool_id"],
-	//		},
-	//	}
-	//}
 	return func() tea.Msg {
 		return resource.NavigateFilteredMsg{
 			Resource: "pools",

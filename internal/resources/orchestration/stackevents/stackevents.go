@@ -98,12 +98,12 @@ func (r *Resource) List(ctx context.Context) ([]resource.Row, error) {
 	return rows, nil
 }
 
-func (r *Resource) Execute(command resource.Command, row resource.Row) tea.Cmd {
+func (r *Resource) Execute(ctx context.Context, command resource.Command, row resource.Row) tea.Cmd {
 	switch command.Key {
 	case "s":
-		return r.show(row)
+		return r.show(ctx, row)
 	case "z":
-		return r.reason(row)
+		return r.reason(ctx, row)
 	}
 
 	return nil

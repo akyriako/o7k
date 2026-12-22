@@ -9,14 +9,14 @@ import (
 	"github.com/gophercloud/gophercloud/v2/openstack/compute/v2/keypairs"
 )
 
-func (r *Resource) show(name string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, name string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.ComputeV2()
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}
 
-		keypair, err := keypairs.Get(context.Background(), client, name, keypairs.GetOpts{}).Extract()
+		keypair, err := keypairs.Get(ctx, client, name, keypairs.GetOpts{}).Extract()
 		if err != nil {
 			return resource.DetailsMsg{
 				Err: fmt.Errorf("getting keypair %q: %w", name, err),

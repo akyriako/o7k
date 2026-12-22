@@ -8,9 +8,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
-		items, err := r.list(context.Background())
+		items, err := r.list(ctx)
 		if err != nil {
 			return resource.DetailsMsg{Err: err}
 		}

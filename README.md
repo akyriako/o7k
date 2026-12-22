@@ -110,6 +110,10 @@ cache:
     - flavors
     - images
 
+timeouts:
+  request: 30
+  operation: 60
+
 refresh:
   interval: 30
 
@@ -120,9 +124,14 @@ skin: dracula
 terminal: ghostty
 ```
 
-Cache TTL, cleanup interval, and refresh interval are specified in **seconds**.
+Cache TTL, cleanup interval, and refresh interval and timeouts are specified in **seconds**.
 
 The `cache.resources` list determines which resources are cached and replaces the default `List()` functionality when configured. Setting `cache.enabled` to `false` disables caching.
+
+The `timeouts.request` setting limits the duration of individual HTTP requests made by the native OpenStack client.
+
+The `timeouts.operation` setting limits the duration of context activation, resource listings, command execution,
+and form submissions, including operations on provider plugin resources. It also controls the plugin process startup timeout.
 
 Automatic refresh is always enabled. It pauses when an error occurs to avoid repeated API requests and unnecessary throttling.
 
@@ -717,7 +726,7 @@ A `Show` command normally retrieves the complete object and returns a generic `D
 ```go
 return func() tea.Msg {
 	item, err := widgets.Get(
-		context.Background(),
+		ctx,
 		client,
 		row.ID,
 	).Extract()
@@ -736,6 +745,8 @@ return func() tea.Msg {
 }
 ```
 
+Resource commands receive a `context.Context` through `Execute(ctx context.Context, command resource.Command, row resource.Row) tea.Cmd`. Always propagate this context to API calls to respect operation deadlines and cancellation.  
+
 The UI handles `resource.DetailsMsg` generically and renders its JSON content in the details view.
 
 ##### Resource management and forms
@@ -753,6 +764,12 @@ Resources requiring user input return a `resource.FormMsg` containing a declarat
 Supported field types include input, text, select, multiselect, confirm, list and hidden fields.
 
 Form definitions and submission handlers should be implemented in a separate `forms.go` file alongside `commands.go`.
+
+```go
+Submit(ctx context.Context, formID string, values resource.FormValues) tea.Cmd
+```
+
+Form submission handlers must propagate the supplied context to all API calls.
 
 The UI handles form rendering, interaction and cancellation generically. Resource-specific validation and API operations remain the responsibility of the resource implementation.
 

@@ -83,7 +83,7 @@ func (r *Resource) List(context.Context) ([]resource.Row, error) {
 	return rows, nil
 }
 
-func (r *Resource) Execute(command resource.Command, row resource.Row) tea.Cmd {
+func (r *Resource) Execute(ctx context.Context, command resource.Command, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		for _, plugin := range r.manager.Plugins() {
 			if plugin.Path != row.ID {
@@ -110,7 +110,7 @@ func (r *Resource) Execute(command resource.Command, row resource.Row) tea.Cmd {
 				}
 
 			case "u":
-				result, err := pluginmanager.Update(context.Background(), plugin)
+				result, err := pluginmanager.Update(ctx, plugin)
 				return UpdatedMsg{
 					Result: result,
 					Err:    err,

@@ -92,9 +92,9 @@ func (r *pluginResource) List(ctx context.Context) ([]resource.Row, error) {
 	return result, nil
 }
 
-func (r *pluginResource) Execute(command resource.Command, row resource.Row) tea.Cmd {
+func (r *pluginResource) Execute(ctx context.Context, command resource.Command, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
-		result, err := r.resource.Execute(context.Background(), pluginsdk.Command{
+		result, err := r.resource.Execute(ctx, pluginsdk.Command{
 			Key:                  command.Key,
 			Description:          command.Description,
 			Default:              command.Default,
@@ -205,7 +205,7 @@ func convertForm(form *pluginsdk.Form) resource.Form {
 	}
 }
 
-func (r *pluginResource) Submit(formID string, values resource.FormValues) tea.Cmd {
+func (r *pluginResource) Submit(ctx context.Context, formID string, values resource.FormValues) tea.Cmd {
 	return func() tea.Msg {
 		submitter, ok := r.resource.(pluginsdk.FormSubmitter)
 		if !ok {
@@ -218,7 +218,7 @@ func (r *pluginResource) Submit(formID string, values resource.FormValues) tea.C
 		}
 
 		result, err := submitter.Submit(
-			context.Background(),
+			ctx,
 			formID,
 			pluginsdk.FormValues(values),
 		)

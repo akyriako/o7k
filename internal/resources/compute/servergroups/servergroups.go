@@ -78,12 +78,12 @@ func (r *Resource) Commands() []resource.Command {
 	}
 }
 
-func (r *Resource) Execute(command resource.Command, row resource.Row) tea.Cmd {
+func (r *Resource) Execute(ctx context.Context, command resource.Command, row resource.Row) tea.Cmd {
 	switch command.Key {
 	case "s":
-		return r.show(row.ID)
+		return r.show(ctx, row.ID)
 	case "shift-m":
-		return r.members(row)
+		return r.members(ctx, row)
 	}
 
 	return nil

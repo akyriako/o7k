@@ -1,6 +1,10 @@
 package resource
 
-import tea "github.com/charmbracelet/bubbletea"
+import (
+	"context"
+
+	tea "github.com/charmbracelet/bubbletea"
+)
 
 type FormFieldType string
 
@@ -46,5 +50,5 @@ type Form struct {
 }
 
 type FormSubmitter interface {
-	Submit(formID string, values FormValues) tea.Cmd
+	Submit(ctx context.Context, formID string, values FormValues) tea.Cmd
 }

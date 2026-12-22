@@ -10,7 +10,7 @@ import (
 	"github.com/gophercloud/gophercloud/v2/openstack/compute/v2/aggregates"
 )
 
-func (r *Resource) show(id string) tea.Cmd {
+func (r *Resource) show(ctx context.Context, id string) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.ComputeV2()
 		if err != nil {
@@ -25,7 +25,7 @@ func (r *Resource) show(id string) tea.Cmd {
 		}
 
 		aggregate, err := aggregates.Get(
-			context.Background(),
+			ctx,
 			client,
 			aggregateID,
 		).Extract()
@@ -42,7 +42,7 @@ func (r *Resource) show(id string) tea.Cmd {
 	}
 }
 
-func (r *Resource) hypervisors(row resource.Row) tea.Cmd {
+func (r *Resource) hypervisors(ctx context.Context, row resource.Row) tea.Cmd {
 	return func() tea.Msg {
 		client, err := r.context.ComputeV2()
 		if err != nil {
@@ -56,7 +56,7 @@ func (r *Resource) hypervisors(row resource.Row) tea.Cmd {
 			}
 		}
 
-		aggregate, err := aggregates.Get(context.Background(), client, aggregateID).Extract()
+		aggregate, err := aggregates.Get(ctx, client, aggregateID).Extract()
 		if err != nil {
 			return resource.ErrorMsg{
 				Err: fmt.Errorf("getting host aggregate %q: %w", row.ID, err),
