@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 )
 
 // envVariables lists every variable read by env.go so that tests can clear
@@ -212,7 +213,7 @@ func TestConnectFromEnvError(t *testing.T) {
 
 	c := Context{Cloud: EnvCloudName}
 
-	err := c.ConnectFromEnv(context.Background())
+	err := c.ConnectFromEnv(context.Background(), time.Duration(30)*time.Second)
 	if err == nil {
 		t.Fatal("ConnectFromEnv() succeeded against a closed port")
 	}
